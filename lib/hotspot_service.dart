@@ -20,8 +20,6 @@ class HotspotService {
         Permission.location,
         Permission.nearbyWifiDevices,
         Permission.locationWhenInUse,
-        Permission.changeWifiState,
-        Permission.accessWifiState,
       ].request();
     }
     return true;
