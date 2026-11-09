@@ -79,6 +79,11 @@ class HomeScreen extends StatelessWidget {
               const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
               const Text("HABIBU ARMAYAU ISAH", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16)),
               const Text("TR/26B/1651  |  DL4ALL PROJECT MANAGER", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+              const SizedBox(height: 6),
+              const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 11)),
+              const Text("IDAJILI JOHN OJOCHEGBE", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
+              const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
               const Text("DL4ALL - Jalingo | Taraba State", style: TextStyle(color: Colors.grey, fontSize: 12)),
             ],
           ),
@@ -119,6 +124,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       text += "${i + 1}. ${attendanceList[i].name} - ${attendanceList[i].code} - ${attendanceList[i].date} - ${attendanceList[i].time}\n";
     }
     text += "\nDeveloped by HABIBU ARMAYAU ISAH TR/26B/1651 - DL4ALL PROJECT MANAGER";
+    text += "\nInitiated under IDAJILI JOHN OJOCHEGBE - CDS PRESIDENT";
     Clipboard.setData(ClipboardData(text: text));
     setState(() => status = "COPIED! Paste in WhatsApp to LGI");
   }
@@ -133,6 +139,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       csv += "${i + 1},${attendanceList[i].name},${attendanceList[i].code},${attendanceList[i].date},${attendanceList[i].time}\n";
     }
     csv += "\n,,,,\nDL4ALL JALINGO CDS GROUP,,,\nDeveloped by HABIBU ARMAYAU ISAH,TR/26B/1651,DL4ALL PROJECT MANAGER,,\n";
+    csv += "Initiated under IDAJILI JOHN OJOCHEGBE,CDS PRESIDENT,DL4ALL JALINGO,,\n";
     Clipboard.setData(ClipboardData(text: csv));
     setState(() => status = "EXCEL COPIED! Open Excel > Paste > Save as .xlsx");
   }
@@ -214,7 +221,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     ),
             ),
             const SizedBox(height: 8),
-            const Center(child: Text("Developed by HABIBU ARMAYAU ISAH\nTR/26B/1651 | DL4ALL PROJECT MANAGER", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
+            const Center(child: Text("Developed by HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE | DL4ALL JALINGO", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
           ],
         ),
       ),
