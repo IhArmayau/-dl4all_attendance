@@ -36,56 +36,58 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
-                child: const Icon(Icons.school, size: 80, color: Colors.green),
-              ),
-              const SizedBox(height: 16),
-              const Text("DL4ALL", style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.green)),
-              const Text("Digital Literacy For All", style: TextStyle(fontSize: 16, color: Colors.black54)),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
-                child: const Text("JALINGO CDS GROUP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 40),
-              SizedBox(
-                width: double.infinity, height: 56,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.admin_panel_settings),
-                  label: const Text("I AM LEADER", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderScreen())),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
+                  child: const Icon(Icons.school, size: 80, color: Colors.green),
                 ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity, height: 56,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.person),
-                  label: const Text("I AM MEMBER", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, side: const BorderSide(color: Colors.blue)),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberScreen())),
+                const SizedBox(height: 16),
+                const Text("DL4ALL", style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: Colors.green)),
+                const Text("Digital Literacy For All", style: TextStyle(fontSize: 16, color: Colors.black54)),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
+                  child: const Text("JALINGO CDS GROUP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
-              ),
-              const Spacer(),
-              const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
-              const Text("HABIBU ARMAYAU ISAH", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16)),
-              const Text("TR/26B/1651  |  DL4ALL PROJECT MANAGER", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
-              const SizedBox(height: 6),
-              const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 11)),
-              const Text("IDAJILI JOHN OJOCHEGBE", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
-              const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              const Text("DL4ALL - Jalingo | Taraba State", style: TextStyle(color: Colors.grey, fontSize: 12)),
-            ],
+                const SizedBox(height: 40),
+                SizedBox(
+                  width: double.infinity, height: 56,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.admin_panel_settings),
+                    label: const Text("I AM LEADER", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderScreen())),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity, height: 56,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.person),
+                    label: const Text("I AM MEMBER", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, side: const BorderSide(color: Colors.blue)),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberScreen())),
+                  ),
+                ),
+                const SizedBox(height: 40),
+                const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                const Text("HABIBU ARMAYAU ISAH", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16)),
+                const Text("TR/26B/1651  |  DL4ALL PROJECT MANAGER", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+                const SizedBox(height: 6),
+                const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 11)),
+                const Text("IDAJILI JOHN OJOCHEGBE", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
+                const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                const Text("DL4ALL - Jalingo | Taraba State", style: TextStyle(color: Colors.grey, fontSize: 12)),
+              ],
+            ),
           ),
         ),
       ),
@@ -121,7 +123,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     }
     String text = "DL4ALL JALINGO ATTENDANCE\nDate: ${getTodayDate()}\n\n";
     for (int i = 0; i < attendanceList.length; i++) {
-      text += "${i + 1}. ${attendanceList[i].name} - ${attendanceList[i].code} - ${attendanceList[i].date} - ${attendanceList[i].time}\n";
+      text += "${i + 1}. ${attendanceList[i].name} | ${attendanceList[i].code} | ${attendanceList[i].date} | ${attendanceList[i].time}\n";
     }
     text += "\nDeveloped by HABIBU ARMAYAU ISAH TR/26B/1651 - DL4ALL PROJECT MANAGER";
     text += "\nInitiated under IDAJILI JOHN OJOCHEGBE - CDS PRESIDENT";
