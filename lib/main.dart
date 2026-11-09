@@ -42,7 +42,7 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const SizedBox(height: 20),
+                const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
@@ -57,7 +57,7 @@ class HomeScreen extends StatelessWidget {
                   decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
                   child: const Text("JALINGO CDS GROUP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 30),
                 SizedBox(
                   width: double.infinity, height: 56,
                   child: ElevatedButton.icon(
@@ -77,7 +77,7 @@ class HomeScreen extends StatelessWidget {
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberScreen())),
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 30),
                 const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
                 const Text("HABIBU ARMAYAU ISAH", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16)),
                 const Text("TR/26B/1651  |  DL4ALL PROJECT MANAGER", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
@@ -87,6 +87,7 @@ class HomeScreen extends StatelessWidget {
                 const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 const Text("DL4ALL - Jalingo | Taraba State", style: TextStyle(color: Colors.grey, fontSize: 12)),
+                const SizedBox(height: 20),
               ],
             ),
           ),
@@ -171,7 +172,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
                 children: [
                   const Text("Hotspot Name: DL4ALL-JALINGO", style: TextStyle(fontWeight: FontWeight.bold)),
                   const Text("Password: dl4all123"),
-                  Text("Today's Date: ${getTodayDate()}", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
                   const SizedBox(height: 6),
                   Text(status, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                 ],
