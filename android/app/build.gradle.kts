@@ -31,7 +31,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false // Bypasses missing proguard-rules.pro
+            isMinifyEnabled = false
+            isShrinkResources = false // Fixes the resource-shrinking conflict
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
