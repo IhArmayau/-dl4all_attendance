@@ -47,7 +47,7 @@ class HotspotService {
         // we can still run the server so devices on the same network can communicate.
       }
 
-      // Start Server to listen for members
+      // Start Server to listen for member
       await startLeaderServer();
 
       isLeaderRunning = true;
