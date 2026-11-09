@@ -18,11 +18,17 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.5'
+          flutter-version: '3.22.3'
           channel: 'stable'
-          cache: true
+          cache: false
 
       - name: Get packages
+        run: flutter pub get
+
+      - name: Clean old build
+        run: flutter clean
+
+      - name: Get packages again
         run: flutter pub get
 
       - name: Build APK
