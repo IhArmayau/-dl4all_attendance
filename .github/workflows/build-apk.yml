@@ -22,15 +22,15 @@ jobs:
           channel: 'stable'
           cache: false
 
-      - name: Fix old Gradle - This is the fix for QName error
+      - name: Fix Gradle to 9.3.1
         run: |
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-all.zip|' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|' android/gradle/wrapper/gradle-wrapper.properties
           cat android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Get packages
         run: flutter pub get
 
-      - name: Clean old build
+      - name: Clean
         run: flutter clean
 
       - name: Get packages again
