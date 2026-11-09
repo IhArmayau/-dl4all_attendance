@@ -20,6 +20,8 @@ class HotspotService {
         Permission.location,
         Permission.nearbyWifiDevices,
         Permission.locationWhenInUse,
+        Permission.changeWifiState,
+        Permission.accessWifiState,
       ].request();
     }
     return true;
@@ -30,21 +32,30 @@ class HotspotService {
     try {
       await askPermissions();
 
-      // Turn ON WiFi
-      await WiFiForIoTPlugin.setEnabled(true, shouldOpenSettings: false);
+      // Safely attempt to turn on WiFi / Hotspot with error handling
+      try {
+        await WiFiForIoTPlugin.setEnabled(true, shouldOpenSettings: false);
+      } catch (e) {
+        print("WiFi enable warning: $e");
+      }
 
-      // Create Hotspot DL4ALL-JALINGO
-      await WiFiForIoTPlugin.setWiFiAPEnabled(true);
-      await WiFiForIoTPlugin.setWiFiAPSSID(hotspotName);
-      await WiFiForIoTPlugin.setWiFiAPPreSharedKey(hotspotPassword);
+      try {
+        await WiFiForIoTPlugin.setWiFiAPEnabled(true);
+        await WiFiForIoTPlugin.setWiFiAPSSID(hotspotName);
+        await WiFiForIoTPlugin.setWiFiAPPreSharedKey(hotspotPassword);
+      } catch (e) {
+        print("Hotspot configuration warning (OS restricted): $e");
+        // Even if automatic hotspot creation is blocked by modern Android OS, 
+        // we can still run the server so devices on the same network can communicate.
+      }
 
       // Start Server to listen for members
       await startLeaderServer();
 
       isLeaderRunning = true;
-      return "SUCCESS: Hotspot DL4ALL-JALINGO is ON";
+      return "SUCCESS: DL4ALL-Jalingo Leader Server Active";
     } catch (e) {
-      return "ERROR: Cannot start hotspot. $e";
+      return "ERROR: Cannot start leader mode. $e";
     }
   }
 
