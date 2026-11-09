@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'hotspot_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const DL4AllApp());
 }
 
