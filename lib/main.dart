@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'hotspot_service.dart';
 
 void main() {
@@ -146,6 +147,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
     super.initState();
     HotspotService.onAttendanceReceived = (name, code, batch, time, date) {
       if (!mounted) return;
+      // LEADER BLOCK: Same code cannot mark twice
+      final exists = attendanceList.any((e) => e.code == code.toUpperCase());
+      if (exists) {
+        showMsg("❌ $code already marked! Duplicate blocked", true);
+        return;
+      }
       setState(() {
         attendanceList.add(AttendanceRecord(name, code, batch, time, date));
       });
@@ -288,7 +295,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
   }
 }
 
-// ---------------- MEMBER ----------------
+// ---------------- MEMBER - WITH 1 PHONE = 1 PERSON LOCK ----------------
 class MemberScreen extends StatefulWidget {
   const MemberScreen({super.key});
   @override
@@ -328,6 +335,11 @@ class _MemberScreenState extends State<MemberScreen> {
     return raw;
   }
 
+  String _todayKey() {
+    final now = DateTime.now();
+    return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
+  }
+
   void mark() async {
     if (nameController.text.trim().isEmpty) {
       showMsg("❌ Please enter your Full Name", true);
@@ -341,6 +353,27 @@ class _MemberScreenState extends State<MemberScreen> {
       showMsg("❌ Please select your Batch", true);
       return;
     }
+
+    final String today = _todayKey();
+    final String myCode = codeController.text.trim().toUpperCase();
+
+    // --- LOCK 1: This phone already marked today? ---
+    final prefs = await SharedPreferences.getInstance();
+    final String? alreadyMarkedDate = prefs.getString('marked_date');
+    final String? alreadyMarkedCode = prefs.getString('marked_code');
+
+    if (alreadyMarkedDate == today) {
+      showMsg("❌ BLOCKED! This phone already marked today for $alreadyMarkedCode.\nOne phone = One person. You cannot mark for another person.", true);
+      return;
+    }
+
+    // --- LOCK 2: This State Code already marked? (on this phone / leader list) ---
+    final codeExists = attendanceList.any((e) => e.code == myCode);
+    if (codeExists) {
+      showMsg("❌ BLOCKED! $myCode already marked today.", true);
+      return;
+    }
+
     setState(() { status = "Connecting to DL4ALL-JALINGO..."; isError = false; });
     try {
       String result = await HotspotService.markAttendance(
@@ -356,18 +389,28 @@ class _MemberScreenState extends State<MemberScreen> {
       }
       final now = DateTime.now();
       String nowTime = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
-      String todayDate = "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
-      final exists = attendanceList.any((e) => e.code == codeController.text.trim().toUpperCase());
-      if (!exists) {
-        attendanceList.add(AttendanceRecord(
-          nameController.text.trim().toUpperCase(),
-          codeController.text.trim().toUpperCase(),
-          selectedBatch!,
-          nowTime,
-          todayDate,
-        ));
+      String todayDate = _todayKey();
+
+      final exists = attendanceList.any((e) => e.code == myCode);
+      if (exists) {
+        showMsg("❌ BLOCKED! $myCode already marked today.", true);
+        return;
       }
-      showMsg("✅ Attendance Marked! ${nameController.text.trim()} - Batch $selectedBatch", false);
+
+      attendanceList.add(AttendanceRecord(
+        nameController.text.trim().toUpperCase(),
+        myCode,
+        selectedBatch!,
+        nowTime,
+        todayDate,
+      ));
+
+      // --- SAVE LOCK: Remember this phone marked today ---
+      await prefs.setString('marked_date', today);
+      await prefs.setString('marked_code', myCode);
+      await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
+
+      showMsg("✅ Attendance Marked! ${nameController.text.trim()} - Batch $selectedBatch\nThis phone cannot mark again today.", false);
     } catch (e) {
       showMsg(_userFriendlyError(e.toString()), true);
     }
@@ -384,6 +427,12 @@ class _MemberScreenState extends State<MemberScreen> {
             const Text("Welcome to DL4ALL Jalingo", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text("Mark your attendance in seconds", style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.orange.shade200)),
+              child: const Text("⚠️ One Phone = One Person\nThis phone can mark only ONE attendance per day.", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 13)),
+            ),
             const SizedBox(height: 20),
             TextField(controller: nameController, decoration: const InputDecoration(labelText: "Full Name", border: OutlineInputBorder(), prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 14),
