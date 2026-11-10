@@ -23,6 +23,7 @@ void main() {
 
 const String developerPhone = '08065395103';
 const String leaderUsername = "DL4ALL";
+// PRESIDENT ONLY - DO NOT SHARE WITH MEMBERS
 const String leaderPassword = "JALINGO2026";
 const String appLogo = 'assets/icon/dl4all_logo.jpeg';
 
@@ -56,7 +57,7 @@ class DL4AllApp extends StatelessWidget {
   }
 }
 
-// ---------------- HOME - WITH LOGO ----------------
+// ---------------- HOME ----------------
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
   @override
@@ -144,7 +145,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// ---------------- LEADER LOGIN - WITH LOGO ----------------
+// ---------------- LEADER LOGIN ----------------
 class LeaderLoginScreen extends StatefulWidget {
   const LeaderLoginScreen({super.key});
   @override
@@ -241,7 +242,7 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
             const SizedBox(height: 16),
             const Divider(),
             const SizedBox(height: 8),
-            const Text("Only President & Project Manager should know this login.", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
+            const Text("PRESIDENT ONLY - Do not share this login with members.", textAlign: TextAlign.center, style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
             const Text("Forgot password? Contact Developer: $developerPhone", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
             const SizedBox(height: 8),
             const Text("HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey)),
@@ -388,7 +389,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     });
   }
 
-  // --- FIXED: CLEAN LIST ONLY ---
   void copyList() {
     if (attendanceList.isEmpty) {
       showMsg("❌ No attendance yet", true);
@@ -402,7 +402,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     showMsg("✅ COPIED!", false);
   }
 
-  // --- FIXED: CLEAN EXCEL ONLY - NO FOOTER ---
   void exportToExcel() async {
     if (attendanceList.isEmpty) {
       showMsg("❌ No attendance yet to export", true);
@@ -523,6 +522,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
                         Text(sessionCode.isEmpty ? "MEETING CODE: --" : "MEETING CODE: $sessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.green)),
                         const SizedBox(height: 2),
                         Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        if (sessionSsid.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          const Divider(height: 1),
+                          const SizedBox(height: 8),
+                          Text("HOTSPOT NAME: $sessionSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.black)),
+                          const SizedBox(height: 3),
+                          Text("HOTSPOT PASSWORD: $sessionPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.red)),
+                          const SizedBox(height: 4),
+                          const Text("Settings > Hotspot > Set this Name + Password > Turn ON", style: TextStyle(fontSize: 11, color: Colors.black54)),
+                        ],
                       ],
                     ),
                   ),
@@ -689,6 +698,20 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
                     child: Text("MEETING CODE: $sessionCode", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.orange.shade200)),
+                    child: Column(
+                      children: [
+                        Text("HOTSPOT: $sessionSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        const SizedBox(height: 2),
+                        Text("PASSWORD: $sessionPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.red)),
+                        const SizedBox(height: 2),
+                        const Text("Set this in your phone Hotspot Settings", style: TextStyle(fontSize: 11, color: Colors.black54)),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
                   LayoutBuilder(
@@ -1006,7 +1029,7 @@ class _MemberScreenState extends State<MemberScreen> {
   }
 }
 
-// ---------------- MEMBER ID CARD - WITH LOGO ----------------
+// ---------------- MEMBER ID CARD ----------------
 class MemberIdCard extends StatefulWidget {
   final String name;
   final String stateCode;
