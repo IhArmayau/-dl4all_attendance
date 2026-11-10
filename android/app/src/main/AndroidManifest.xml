@@ -1,11 +1,26 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- DL4ALL - Safe permissions for Android 11 - No WiFi control, no crash -->
+    <!-- DL4ALL - Internet + Hotspot -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+
+    <!-- DL4ALL - Location is required by Android to see WiFi / Hotspot -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+
+    <!-- DL4ALL - METHOD 4 - ADDED -->
+    <!-- Camera = For Scanning Wall QR + Backup ID Card -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Nearby WiFi = For Android 12+ to connect to Hotspot without crash -->
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
+
+    <!-- Camera hardware - not required, so app still installs on tablets without camera -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <application
         android:label="DL4ALL Attendance"
