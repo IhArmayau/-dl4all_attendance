@@ -3,7 +3,6 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch:
 
 jobs:
   build:
@@ -29,7 +28,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.35.4'
+          flutter-version: '3.x'
           channel: 'stable'
 
       - name: Clean
@@ -38,11 +37,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK Release
-        run: flutter build apk --release --split-per-abi
+      - name: Build APK Debug
+        run: flutter build apk --debug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dl4all-release
-          path: build/app/outputs/flutter-apk/*.apk
+          name: dl4all-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
