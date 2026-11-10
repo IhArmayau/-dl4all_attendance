@@ -4,8 +4,6 @@ import 'dart:convert';
 import 'package:permission_handler/permission_handler.dart';
 
 class HotspotService {
-  // PROFESSIONAL: No fixed hotspot. Set per meeting by Leader.
-  // Example: DL4ALL-8392 / 749201 - generated in main.dart
   static String currentSsid = "";
   static String currentPassword = "";
   static String currentSessionCode = "";
@@ -13,7 +11,7 @@ class HotspotService {
 
   // --- METHOD 4: QR IP - Saved from Wall QR scan ---
   // Example Wall QR: DL4ALL|192.168.43.1:8080|DL4ALL-8392|749201
-  static String? qrLeaderIp; // e.g. 192.168.43.1
+  static String? qrLeaderIp;
   static int qrLeaderPort = 8080;
   static String? qrHotspotName;
   static String? qrHotspotPassword;
@@ -21,11 +19,10 @@ class HotspotService {
   /// Call this immediately after Member scans Wall QR
   static void setLeaderFromQr(String qrData) {
     try {
-      // Format: DL4ALL|IP:PORT|HOTSPOT|PASSWORD
       if (!qrData.startsWith("DL4ALL|")) return;
       final parts = qrData.split("|");
       if (parts.length >= 4) {
-        final ipPort = parts[1]; // 192.168.43.1:8080
+        final ipPort = parts[1];
         final ipParts = ipPort.split(":");
         qrLeaderIp = ipParts[0];
         if (ipParts.length > 1) qrLeaderPort = int.tryParse(ipParts[1]) ?? 8080;
@@ -38,13 +35,13 @@ class HotspotService {
     }
   }
 
-  // Backup IPs - only if QR fails, try these
+  // Backup IPs - only if QR fails
   static const List<String> leaderIPs = [
-    "192.168.43.1",  // Most Android - Tecno, Infinix old
-    "192.168.137.1", // Samsung / Tecno new
-    "192.168.0.1",   // Some Infinix / Itel
-    "192.168.49.1",  // Xiaomi / Oppo
-    "192.168.1.1",   // Huawei / others
+    "192.168.43.1",
+    "192.168.137.1",
+    "192.168.0.1",
+    "192.168.49.1",
+    "192.168.1.1",
   ];
 
   static ServerSocket? _server;
@@ -63,16 +60,12 @@ class HotspotService {
     return true;
   }
 
-  // --- LEADER - PROFESSIONAL ---
-  // ssid + password are auto-generated in main.dart per meeting
-  // e.g. ssid = DL4ALL-8392, password = 749201
+  // --- LEADER ---
   static Future<String> startAsLeader({required String ssid, required String password}) async {
     try {
       await askPermissions();
-      // Save current session
       currentSsid = ssid;
       currentPassword = password;
-      // Extract code: DL4ALL-8392 -> 8392
       if (ssid.contains("-")) {
         currentSessionCode = ssid.split("-").last;
       } else {
@@ -98,18 +91,14 @@ class HotspotService {
           buffer.addAll(data);
         }, onDone: () {
           try {
-            String message = utf8.decode(buffer);
+            String message = utf8.decode(buffer).trim();
             final parts = message.split('|');
             final name = parts.isNotEmpty ? parts[0].trim() : '';
             final code = parts.length > 1 ? parts[1].trim() : '';
             String batch = 'No Batch';
-            String timeRaw = '';
 
-            if (parts.length >= 4) {
+            if (parts.length >= 3) {
               batch = parts[2].trim();
-              timeRaw = parts[3].trim();
-            } else if (parts.length == 3) {
-              timeRaw = parts[2].trim();
             }
 
             final now = DateTime.now();
@@ -124,9 +113,11 @@ class HotspotService {
             print('DEBUG SERVER ERROR: $e');
             try { client.write("OK | Marked"); } catch (_) {}
           } finally {
-            client.close();
+            try { client.close(); } catch (_) {}
           }
-        }, onError: (_) => client.close());
+        }, onError: (_) {
+          try { client.close(); } catch (_) {}
+        });
       });
     } catch (e) {
       print("Server Error: $e");
@@ -144,7 +135,7 @@ class HotspotService {
     } catch (_) {}
   }
 
-  // --- MEMBER - METHOD 4: QR IP FIRST + SMART GUESS AS BACKUP ---
+  // --- MEMBER - QR IP FIRST + SMART GUESS AS BACKUP ---
   static Future<String> markAttendance(String name, String stateCode, [String batch = '']) async {
     if (name.trim().isEmpty || stateCode.trim().isEmpty) {
       return "Please enter Name and State Code";
@@ -157,19 +148,18 @@ class HotspotService {
       String time = DateTime.now().toString();
       String payload = "$name|$stateCode|$batch|$time";
 
-      // 1. METHOD 4 FIRST: Use QR IP - Exact, No Guessing
       List<String> tryIPs = [];
       if (qrLeaderIp != null && qrLeaderIp!.isNotEmpty) {
         tryIPs.add(qrLeaderIp!);
         print('METHOD 4: Trying QR IP FIRST: $qrLeaderIp');
       }
 
-      // 2. SMART: Find my own IP, guess Leader is .1 in same network
+      // SMART: Find my own IP, guess Leader is .1 in same network
       try {
         for (var interface in await NetworkInterface.list()) {
           for (var addr in interface.addresses) {
             if (addr.type == InternetAddressType.IPv4 && !addr.isLoopback) {
-              String myIP = addr.address; // e.g. 192.168.43.15
+              String myIP = addr.address;
               List<String> parts = myIP.split('.');
               if (parts.length == 4) {
                 String gatewayGuess = "${parts[0]}.${parts[1]}.${parts[2]}.1";
@@ -182,7 +172,6 @@ class HotspotService {
         }
       } catch (_) {}
 
-      // 3. Add the 5 common ones as backup
       for (String ip in leaderIPs) {
         if (!tryIPs.contains(ip)) tryIPs.add(ip);
       }
@@ -190,17 +179,22 @@ class HotspotService {
       print('Trying IPs in order: $tryIPs');
 
       for (String ip in tryIPs) {
-        // Use QR port if this is QR IP, else default port 8080
         int tryPort = (ip == qrLeaderIp) ? qrLeaderPort : port;
         try {
           var socket = await Socket.connect(ip, tryPort, timeout: const Duration(milliseconds: 1500));
           socket.write(payload);
           await socket.flush();
-          String reply = await utf8.decoder.bind(socket).first.timeout(
-            const Duration(seconds: 3),
-            onTimeout: () => "OK | Marked (no reply but sent)",
-          );
-          socket.close();
+          // Wait for reply - but don't hang if leader doesn't reply
+          String reply = "OK | Marked";
+          try {
+            reply = await utf8.decoder.bind(socket).first.timeout(
+              const Duration(seconds: 2),
+              onTimeout: () => "OK | Marked (no reply but sent)",
+            );
+          } catch (_) {
+            reply = "OK | Marked";
+          }
+          try { socket.close(); } catch (_) {}
           return reply;
         } catch (e) {
           print('Failed IP $ip:$tryPort: $e');
@@ -210,7 +204,6 @@ class HotspotService {
       throw Exception("All IPs failed");
     } catch (e) {
       print('DEBUG MEMBER ERROR: $e');
-      // PROFESSIONAL: Use scanned hotspot from QR, not fixed name
       final hsName = qrHotspotName ?? "Leader Hotspot";
       final hsPass = qrHotspotPassword ?? "Check Wall QR";
       return "Not connected to Leader Hotspot.\n1. Tap SCAN WALL QR and scan Wall QR\n2. Turn ON WiFi\n3. Connect to $hsName\n4. Password: $hsPass\n5. Turn OFF Mobile Data\n6. Tap MARK again";
