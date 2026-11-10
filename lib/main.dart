@@ -1,6 +1,9 @@
 import 'dart:io';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' as ui;
+import 'dart:typed_data';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -8,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:gal/gal.dart';
 import 'hotspot_service.dart';
 
 void main() {
@@ -150,9 +154,32 @@ class _LeaderScreenState extends State<LeaderScreen> {
   String wallQrData = "";
   bool _backupScanLocked = false;
   String _lastScannedCode = "";
+  final GlobalKey _wallQrKey = GlobalKey();
+  bool isSavingWallQr = false;
+  Timer? _statusTimer;
 
+  // AUTO DISAPPEAR: Success / Error messages clear after 3 seconds
   void showMsg(String msg, bool isError) {
+    _statusTimer?.cancel();
     setState(() => status = msg);
+    // Don't auto-clear the initial "Tap START" or LIVE status if it's the main status
+    // But for toast-like messages, clear after 3 sec and go back to default
+    _statusTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() {
+        if (sessionCode.isNotEmpty) {
+          status = "✅ Session $sessionCode is LIVE";
+        } else {
+          status = "Tap START to open Attendance";
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -207,9 +234,14 @@ class _LeaderScreenState extends State<LeaderScreen> {
     final realIp = await _detectLeaderIp();
     setState(() {
       wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
-      // PROFESSIONAL: Short status, NOT long manual instructions
-      status = sessionCode.isEmpty ? result : "✅ Session $sessionCode is LIVE - Show WALL QR";
+      status = sessionCode.isEmpty ? result : "✅ Session $sessionCode is LIVE";
       tabIndex = 1;
+    });
+    // Auto-clear START message after 3 sec, keep LIVE
+    _statusTimer?.cancel();
+    _statusTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() => status = "✅ Session $sessionCode is LIVE");
     });
   }
 
@@ -260,7 +292,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     text += "\nInitiated under IDAJILI JOHN OJOCHEGBE - CDS PRESIDENT";
     text += "\n© 2026 DL4ALL Jalingo";
     Clipboard.setData(ClipboardData(text: text));
-    showMsg("✅ COPIED! Paste in WhatsApp to LGI", false);
+    showMsg("✅ COPIED!", false);
   }
 
   void exportToExcel() async {
@@ -291,14 +323,60 @@ class _LeaderScreenState extends State<LeaderScreen> {
   void clearList() {
     setState(() {
       attendanceList.clear();
-      status = "List cleared for new CDS day";
     });
-    showMsg("List cleared for new CDS day", false);
+    showMsg("List cleared", false);
+  }
+
+  Future<void> _saveWallQrToGallery() async {
+    if (wallQrData.isEmpty) return;
+    setState(() { isSavingWallQr = true; });
+    try {
+      RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      var image = await boundary.toImage(pixelRatio: 3.0);
+      ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) throw "Could not capture";
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/DL4ALL_WALL_QR_$sessionCode.png');
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+      if (await Gal.hasAccess()) {
+        await Gal.putImage(file.path, album: "DL4ALL");
+      } else {
+        bool granted = await Gal.requestAccess();
+        if (!granted) {
+          setState(() { isSavingWallQr = false; });
+          showMsg("❌ Allow Gallery permission", true);
+          return;
+        }
+        await Gal.putImage(file.path, album: "DL4ALL");
+      }
+      setState(() { isSavingWallQr = false; });
+      showMsg("✅ Wall QR Saved! Gallery > DL4ALL", false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('✅ Wall QR Saved to Gallery > DL4ALL'), backgroundColor: Colors.green, duration: Duration(seconds: 2)),
+      );
+    } catch (e) {
+      setState(() { isSavingWallQr = false; });
+      showMsg("❌ Save failed", true);
+    }
+  }
+
+  Future<void> _shareWallQr() async {
+    try {
+      RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      var image = await boundary.toImage(pixelRatio: 3.0);
+      ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/DL4ALL_WALL_QR_$sessionCode.png');
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+      await Share.shareXFiles([XFile(file.path)], text: 'DL4ALL Jalingo - WALL QR - Meeting Code $sessionCode');
+    } catch (e) {
+      showMsg("❌ Share failed", true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // ===== FIX: WALL QR = FULL SCREEN PAGE, NO BLOCKING =====
     if (tabIndex == 1) {
       return Scaffold(
         backgroundColor: Colors.white,
@@ -315,7 +393,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
         body: _buildWallQr(),
       );
     }
-
     return Scaffold(
       appBar: AppBar(title: const Text("DL4ALL Leader - Live List"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
       body: Padding(
@@ -438,12 +515,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
             const SizedBox(height: 12),
             const Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
             const Text("Waiting...", style: TextStyle(color: Colors.grey)),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
-              child: const Text("Tell members to:\n1. Tap SCAN WALL QR\n2. Point to Wall QR from seat\n3. Tap MARK", textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Colors.black87)),
-            ),
           ],
         ),
       );
@@ -466,7 +537,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     );
   }
 
-  // ===== PROFESSIONAL WALL QR - NEVER BLOCKS =====
   Widget _buildWallQr() {
     if (wallQrData.isEmpty) {
       return Center(
@@ -495,60 +565,80 @@ class _LeaderScreenState extends State<LeaderScreen> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
       child: Column(
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.green.shade200),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, 6))],
-            ),
-            child: Column(
-              children: [
-                const Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 0.5)),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
-                  child: Text("MEETING CODE: $sessionCode", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-                ),
-                const SizedBox(height: 8),
-                const Text("SCAN THIS QR FROM YOUR SEAT", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54)),
-                const SizedBox(height: 20),
-                // QR fits screen - never cut
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final double qrSize = constraints.maxWidth * 0.82;
-                    return SizedBox(
-                      width: qrSize,
-                      height: qrSize,
-                      child: QrImageView(data: wallQrData, size: qrSize),
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.wifi, color: Colors.green.shade700, size: 18),
-                    const SizedBox(width: 6),
-                    Text("Auto-Connect • No Password Needed", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade700)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text("PRESENT: ${attendanceList.length} MEMBERS", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54)),
-              ],
+          RepaintBoundary(
+            key: _wallQrKey,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Column(
+                children: [
+                  const Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 0.5)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
+                    child: Text("MEETING CODE: $sessionCode", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+                  ),
+                  const SizedBox(height: 20),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double qrSize = constraints.maxWidth * 0.82;
+                      return SizedBox(
+                        width: qrSize,
+                        height: qrSize,
+                        child: QrImageView(data: wallQrData, size: qrSize),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.wifi, color: Colors.green.shade700, size: 18),
+                      const SizedBox(width: 6),
+                      Text("Auto-Connect • No Password Needed", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade700)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text("PRESENT: ${attendanceList.length} MEMBERS", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  const SizedBox(height: 8),
+                  const Text("© 2026 DL4ALL Jalingo | HABIBU ARMAYAU ISAH", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),
-          const Text("PRINT THIS PAGE AND PASTE ON WALL", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+          SizedBox(
+            width: double.infinity, height: 54,
+            child: ElevatedButton.icon(
+              icon: isSavingWallQr ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.photo_library),
+              label: Text(isSavingWallQr ? "SAVING..." : "SAVE WALL QR TO GALLERY", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+              onPressed: isSavingWallQr ? null : _saveWallQrToGallery,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity, height: 50,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.share),
+              label: const Text("SHARE TO WHATSAPP / PRINT SHOP", style: TextStyle(fontWeight: FontWeight.bold)),
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, side: const BorderSide(color: Colors.blue)),
+              onPressed: _shareWallQr,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text("PRINT AND PASTE ON WALL", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
           const SizedBox(height: 4),
-          const Text("Members scan from seat - Nobody comes to Leader", textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13)),
+          const Text("Tap SAVE, go to Gallery > DL4ALL Album\nPrint on A4 paper, paste on wall", textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13)),
           const SizedBox(height: 20),
           SizedBox(
-            width: double.infinity,
-            height: 50,
+            width: double.infinity, height: 50,
             child: OutlinedButton.icon(
               icon: const Icon(Icons.arrow_back),
               label: const Text("BACK TO LIVE LIST", style: TextStyle(fontWeight: FontWeight.bold)),
@@ -594,11 +684,26 @@ class _MemberScreenState extends State<MemberScreen> {
   bool showScanner = false;
   String scannedLeaderInfo = "";
   bool _wallScanLocked = false;
+  Timer? _msgTimer;
 
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
   void showMsg(String msg, bool error) {
+    _msgTimer?.cancel();
     setState(() { status = msg; isError = error; });
+    // AUTO DISAPPEAR after 3 seconds
+    _msgTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() { status = ""; isError = false; });
+    });
+  }
+
+  @override
+  void dispose() {
+    _msgTimer?.cancel();
+    nameController.dispose();
+    codeController.dispose();
+    super.dispose();
   }
 
   String _userFriendlyError(String raw) {
@@ -608,7 +713,7 @@ class _MemberScreenState extends State<MemberScreen> {
         raw.toLowerCase().contains('connection') ||
         raw.toLowerCase().contains('failed') ||
         raw.toLowerCase().contains('error')) {
-      return 'Not connected to Leader Hotspot.\n\n1. Tap SCAN WALL QR\n2. Point to Wall QR from seat\n3. Tap MARK again';
+      return 'Not connected to Leader Hotspot.\n\n1. Tap SCAN WALL QR\n2. Tap MARK again';
     }
     return raw;
   }
@@ -690,7 +795,7 @@ class _MemberScreenState extends State<MemberScreen> {
       await prefs.setString('marked_date', today);
       await prefs.setString('marked_code', myCode);
       await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
-      showMsg("✅ Attendance Marked! ${nameController.text.trim()} - Batch $selectedBatch\nThis phone cannot mark again today.", false);
+      showMsg("✅ Attendance Marked! ${nameController.text.trim()} - Batch $selectedBatch", false);
     } catch (e) {
       showMsg(_userFriendlyError(e.toString()), true);
     }
@@ -718,7 +823,7 @@ class _MemberScreenState extends State<MemberScreen> {
               width: double.infinity, height: 56,
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.qr_code_scanner),
-                label: Text(scannedLeaderInfo.isEmpty ? "1. SCAN WALL QR (From Your Seat)" : "✅ WALL QR SCANNED - READY TO MARK", style: const TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(scannedLeaderInfo.isEmpty ? "1. SCAN WALL QR" : "✅ WALL QR SCANNED - READY TO MARK", style: const TextStyle(fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(backgroundColor: scannedLeaderInfo.isEmpty ? Colors.green : Colors.green.shade800, foregroundColor: Colors.white),
                 onPressed: () => setState(() => showScanner = !showScanner),
               ),
@@ -730,7 +835,7 @@ class _MemberScreenState extends State<MemberScreen> {
                 child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onWallQrScan)),
               ),
               const SizedBox(height: 8),
-              const Text("Point camera to Wall QR pasted on wall - No need to go to Leader", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+              const Text("Point camera to Wall QR", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
             ],
             const SizedBox(height: 16),
             TextField(controller: nameController, decoration: const InputDecoration(labelText: "Full Name", border: OutlineInputBorder(), prefixIcon: Icon(Icons.person))),
@@ -765,7 +870,8 @@ class _MemberScreenState extends State<MemberScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Text(status, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: isError ? Colors.red : Colors.green)),
+            if (status.isNotEmpty)
+              Text(status, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: isError ? Colors.red : Colors.green)),
             const SizedBox(height: 30),
             const Divider(),
             const SizedBox(height: 8),
@@ -780,42 +886,169 @@ class _MemberScreenState extends State<MemberScreen> {
   }
 }
 
-// ---------------- MEMBER ID CARD ----------------
-class MemberIdCard extends StatelessWidget {
+// ---------------- MEMBER ID CARD - DIRECT SAVE ----------------
+class MemberIdCard extends StatefulWidget {
   final String name;
   final String stateCode;
   final String batch;
   const MemberIdCard({super.key, required this.name, required this.stateCode, required this.batch});
+  @override
+  State<MemberIdCard> createState() => _MemberIdCardState();
+}
+
+class _MemberIdCardState extends State<MemberIdCard> {
+  final GlobalKey _cardKey = GlobalKey();
+  String status = "";
+  bool isSaving = false;
+  Timer? _timer;
+
+  void _showTemp(String msg) {
+    _timer?.cancel();
+    setState(() => status = msg);
+    _timer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() => status = "");
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<File?> _captureCard() async {
+    try {
+      RenderRepaintBoundary boundary = _cardKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      var image = await boundary.toImage(pixelRatio: 3.0);
+      ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return null;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/DL4ALL_ID_${widget.stateCode.replaceAll('/', '_')}.png');
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+      return file;
+    } catch (e) {
+      _showTemp("❌ Could not capture card");
+      return null;
+    }
+  }
+
+  void _saveDirectToGallery() async {
+    setState(() { isSaving = true; status = "Saving to Gallery..."; });
+    try {
+      final file = await _captureCard();
+      if (file == null) {
+        setState(() { isSaving = false; status = "❌ Failed to save"; });
+        return;
+      }
+      if (await Gal.hasAccess()) {
+        await Gal.putImage(file.path, album: "DL4ALL");
+      } else {
+        bool granted = await Gal.requestAccess();
+        if (!granted) {
+          setState(() { isSaving = false; });
+          _showTemp("❌ Please allow Gallery permission");
+          return;
+        }
+        await Gal.putImage(file.path, album: "DL4ALL");
+      }
+      setState(() { isSaving = false; });
+      _showTemp("✅ SAVED! Go to Gallery > DL4ALL Album");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('✅ ID Card Saved to Gallery > DL4ALL'), backgroundColor: Colors.green, duration: Duration(seconds: 2)),
+      );
+    } catch (e) {
+      setState(() { isSaving = false; });
+      _showTemp("❌ Save failed");
+    }
+  }
+
+  void _shareCard() async {
+    final file = await _captureCard();
+    if (file == null) return;
+    await Share.shareXFiles([XFile(file.path)], text: 'My DL4ALL ID Card - ${widget.name} | ${widget.stateCode} | Batch ${widget.batch}');
+    _showTemp("✅ Shared! Send to Print Shop");
+  }
 
   @override
   Widget build(BuildContext context) {
-    final String cardData = "DL4ALL-MEMBER|$name|$stateCode|$batch";
+    final String cardData = "DL4ALL-MEMBER|${widget.name}|${widget.stateCode}|${widget.batch}";
     return Scaffold(
       appBar: AppBar(title: const Text("My DL4ALL ID Card"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade200)),
-              child: Column(
-                children: [
-                  const Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green)),
-                  const Text("COMMUNITY DEVELOPMENT SERVICE", style: TextStyle(fontSize: 12)),
-                  const SizedBox(height: 12),
-                  QrImageView(data: cardData, size: 220),
-                  const SizedBox(height: 12),
-                  Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text(stateCode, style: const TextStyle(fontSize: 16)),
-                  Text("Batch $batch", style: const TextStyle(fontSize: 14)),
-                  const SizedBox(height: 6),
-                  const Text("Bring this card to CDS - Leader can scan even if hotspot fails", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
-                ],
+            RepaintBoundary(
+              key: _cardKey,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.green.shade300, width: 2)),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                          child: const Icon(Icons.school, color: Colors.white, size: 22),
+                        ),
+                        const SizedBox(width: 10),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.green)),
+                            Text("COMMUNITY DEVELOPMENT SERVICE", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
+                    QrImageView(data: cardData, size: 220),
+                    const SizedBox(height: 12),
+                    Text(widget.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                    Text(widget.stateCode, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green)),
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
+                      child: Text("BATCH ${widget.batch}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text("Bring this card to CDS - Leader can scan even if hotspot fails", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey)),
+                    const SizedBox(height: 6),
+                    const Text("© 2026 DL4ALL Jalingo | HABIBU ARMAYAU ISAH", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity, height: 54,
+              child: ElevatedButton.icon(
+                icon: isSaving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.photo_library),
+                label: Text(isSaving ? "SAVING..." : "SAVE TO GALLERY", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                onPressed: isSaving ? null : _saveDirectToGallery,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity, height: 52,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.share),
+                label: const Text("SHARE TO WHATSAPP / PRINT SHOP", style: TextStyle(fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, side: const BorderSide(color: Colors.blue)),
+                onPressed: _shareCard,
               ),
             ),
             const SizedBox(height: 16),
-            const Text("SCREENSHOT THIS SCREEN & PRINT IT\nKeep printed card in your pocket for CDS day", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
+            if (status.isNotEmpty)
+              Text(status, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+            const SizedBox(height: 6),
+            const Text("Tap SAVE, go to Gallery > DL4ALL Album\nTake it to print shop, print on card paper.", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
           ],
         ),
       ),
