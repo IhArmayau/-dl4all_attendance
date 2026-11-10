@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'hotspot_service.dart';
 
 void main() {
@@ -7,7 +10,6 @@ void main() {
   runApp(const DL4AllApp());
 }
 
-// PROFESSIONAL ATTENDANCE STORE - With DATE + BATCH
 class AttendanceRecord {
   final String name;
   final String code;
@@ -38,7 +40,7 @@ class DL4AllApp extends StatelessWidget {
   }
 }
 
-// ---------------- HOME - PROFESSIONAL ----------------
+// ---------------- HOME ----------------
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
   @override
@@ -127,6 +129,18 @@ class LeaderScreen extends StatefulWidget {
 class _LeaderScreenState extends State<LeaderScreen> {
   String status = "Tap START to open Hotspot";
 
+  void showMsg(String msg, bool isError) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: const TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: isError ? Colors.red : Colors.green,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    setState(() => status = msg);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -135,6 +149,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       setState(() {
         attendanceList.add(AttendanceRecord(name, code, batch, time, date));
       });
+      showMsg("✅ $name marked attendance!", false);
     };
   }
 
@@ -146,12 +161,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
   void start() async {
     setState(() => status = "Starting Hotspot DL4ALL-JALINGO...");
     String result = await HotspotService.startAsLeader();
-    setState(() => status = result);
+    showMsg(result, false);
   }
 
   void copyList() {
     if (attendanceList.isEmpty) {
-      setState(() => status = "No attendance yet");
+      showMsg("❌ No attendance yet", true);
       return;
     }
     String text = "DL4ALL JALINGO ATTENDANCE\nDate: ${getTodayDate()}\n© 2026 DL4ALL\n\n";
@@ -162,12 +177,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
     text += "\nInitiated under IDAJILI JOHN OJOCHEGBE - CDS PRESIDENT";
     text += "\n© 2026 DL4ALL Jalingo";
     Clipboard.setData(ClipboardData(text: text));
-    setState(() => status = "COPIED! Paste in WhatsApp to LGI");
+    showMsg("✅ COPIED! Paste in WhatsApp to LGI", false);
   }
 
-  void exportToExcel() {
+  void exportToExcel() async {
     if (attendanceList.isEmpty) {
-      setState(() => status = "No attendance yet to export");
+      showMsg("❌ No attendance yet to export", true);
       return;
     }
     String csv = "S/N,Full Name,State Code,Batch,Date,Time Marked\n";
@@ -177,8 +192,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
     csv += "\n,,,,\nDL4ALL JALINGO CDS GROUP,,,\nDeveloped by HABIBU ARMAYAU ISAH,TR/26B/1651,DL4ALL PROJECT MANAGER,,\n";
     csv += "Initiated under IDAJILI JOHN OJOCHEGBE,CDS PRESIDENT,DL4ALL JALINGO,,\n";
     csv += "© 2026 DL4ALL Jalingo,,,,\n";
-    Clipboard.setData(ClipboardData(text: csv));
-    setState(() => status = "EXCEL COPIED! Open Excel > Paste > Save as .xlsx");
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/DL4ALL_Attendance_${getTodayDate().replaceAll('/', '-')}.csv');
+      await file.writeAsString(csv);
+      await Share.shareXFiles([XFile(file.path)], text: 'DL4ALL Jalingo Attendance - ${getTodayDate()}', subject: 'DL4ALL Attendance');
+      showMsg("✅ EXCEL READY! Save it or send to WhatsApp / LGI", false);
+    } catch (e) {
+      Clipboard.setData(ClipboardData(text: csv));
+      showMsg("⚠️ Sharing failed, COPIED instead. Paste in Excel", true);
+    }
   }
 
   void clearList() {
@@ -186,6 +209,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       attendanceList.clear();
       status = "List cleared for new CDS day";
     });
+    showMsg("List cleared for new CDS day", false);
   }
 
   @override
@@ -280,8 +304,19 @@ class _MemberScreenState extends State<MemberScreen> {
 
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
+  void showMsg(String msg, bool error) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: const TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: error ? Colors.red : Colors.green,
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    setState(() { status = msg; isError = error; });
+  }
+
   String _userFriendlyError(String raw) {
-    print('DEBUG ERROR: $raw');
     if (raw.toLowerCase().contains('socket') ||
         raw.toLowerCase().contains('network') ||
         raw.toLowerCase().contains('unreachable') ||
@@ -295,39 +330,33 @@ class _MemberScreenState extends State<MemberScreen> {
 
   void mark() async {
     if (nameController.text.trim().isEmpty) {
-      setState(() { status = "Please enter your Full Name"; isError = true; });
+      showMsg("❌ Please enter your Full Name", true);
       return;
     }
     if (codeController.text.trim().isEmpty) {
-      setState(() { status = "Please enter your State Code\ne.g. TR/26B/1651"; isError = true; });
+      showMsg("❌ Please enter your State Code e.g. TR/26B/1651", true);
       return;
     }
     if (selectedBatch == null) {
-      setState(() { status = "Please select your Batch"; isError = true; });
+      showMsg("❌ Please select your Batch", true);
       return;
     }
-
     setState(() { status = "Connecting to DL4ALL-JALINGO..."; isError = false; });
-
     try {
       String result = await HotspotService.markAttendance(
         nameController.text.trim(),
         codeController.text.trim(),
         selectedBatch!,
       );
-
       if (result.toLowerCase().contains('not connected') ||
           result.toLowerCase().contains('unreachable') ||
           result.toLowerCase().contains('failed')) {
-        setState(() { status = _userFriendlyError(result); isError = true; });
+        showMsg(_userFriendlyError(result), true);
         return;
       }
-
       final now = DateTime.now();
       String nowTime = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
       String todayDate = "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
-
-      // For single-phone testing: also add locally. Leader will also add via socket when using 2 phones.
       final exists = attendanceList.any((e) => e.code == codeController.text.trim().toUpperCase());
       if (!exists) {
         attendanceList.add(AttendanceRecord(
@@ -338,13 +367,9 @@ class _MemberScreenState extends State<MemberScreen> {
           todayDate,
         ));
       }
-
-      setState(() {
-        status = "Attendance Marked!\n${nameController.text.trim()} - Batch $selectedBatch\nAdded on $todayDate at $nowTime";
-        isError = false;
-      });
+      showMsg("✅ Attendance Marked! ${nameController.text.trim()} - Batch $selectedBatch", false);
     } catch (e) {
-      setState(() { status = _userFriendlyError(e.toString()); isError = true; });
+      showMsg(_userFriendlyError(e.toString()), true);
     }
   }
 
