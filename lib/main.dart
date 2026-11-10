@@ -71,14 +71,19 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               children: [
                 const SizedBox(height: 10),
+                // --- FIXED LOGO: NO MORE CUT ---
                 Container(
+                  width: 150,
+                  height: 150,
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
+                    color: Colors.white,
                     shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 8))],
                     border: Border.all(color: Colors.green.shade100, width: 3),
                   ),
                   child: ClipOval(
-                    child: Image.asset(appLogo, width: 140, height: 140, fit: BoxFit.cover),
+                    child: Image.asset(appLogo, width: 130, height: 130, fit: BoxFit.contain),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -90,6 +95,8 @@ class HomeScreen extends StatelessWidget {
                   decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
                   child: const Text("JALINGO CDS GROUP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
                 ),
+                const SizedBox(height: 8),
+                const Text("Mark Attendance in Seconds • No Internet Needed", style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity, height: 56,
@@ -197,13 +204,18 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
         child: Column(
           children: [
             const SizedBox(height: 10),
+            // --- FIXED LOGO ---
             Container(
+              width: 120,
+              height: 120,
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
+                color: Colors.white,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.green.shade100, width: 3),
                 boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.12), blurRadius: 15, offset: const Offset(0, 6))],
               ),
-              child: ClipOval(child: Image.asset(appLogo, width: 110, height: 110, fit: BoxFit.cover)),
+              child: ClipOval(child: Image.asset(appLogo, width: 104, height: 104, fit: BoxFit.contain)),
             ),
             const SizedBox(height: 16),
             const Text("LEADER ONLY", style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.green)),
@@ -690,7 +702,14 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ),
               child: Column(
                 children: [
-                  ClipOval(child: Image.asset(appLogo, width: 70, height: 70, fit: BoxFit.cover)),
+                  // --- FIXED LOGO ON WALL QR ---
+                  Container(
+                    width: 76,
+                    height: 76,
+                    padding: const EdgeInsets.all(5),
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: ClipOval(child: Image.asset(appLogo, width: 66, height: 66, fit: BoxFit.contain)),
+                  ),
                   const SizedBox(height: 8),
                   const Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 0.5)),
                   const SizedBox(height: 4),
@@ -1133,7 +1152,14 @@ class _MemberIdCardState extends State<MemberIdCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        ClipOval(child: Image.asset(appLogo, width: 50, height: 50, fit: BoxFit.cover)),
+                        // --- FIXED LOGO ON ID CARD ---
+                        Container(
+                          width: 56,
+                          height: 56,
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                          child: ClipOval(child: Image.asset(appLogo, width: 50, height: 50, fit: BoxFit.contain)),
+                        ),
                         const SizedBox(width: 10),
                         const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
