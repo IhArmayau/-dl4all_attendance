@@ -1,7 +1,7 @@
 name: dl4all_attendance
 description: "DL4ALL Jalingo Attendance App"
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -14,9 +14,11 @@ dependencies:
   share_plus: ^10.1.4
   path_provider: ^2.1.5
   shared_preferences: ^2.3.3
-  # --- METHOD 4 - ADDED FOR WALL QR + BACKUP SCAN ---
+  # --- METHOD 4 - WALL QR + BACKUP SCAN ---
   qr_flutter: ^4.1.0
   mobile_scanner: ^5.2.0
+  # --- PROFESSIONAL - DIRECT SAVE ID CARD TO GALLERY ---
+  gal: ^2.3.1
 
 dev_dependencies:
   flutter_test:
