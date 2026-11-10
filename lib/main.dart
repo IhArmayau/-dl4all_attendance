@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,12 +159,9 @@ class _LeaderScreenState extends State<LeaderScreen> {
   bool isSavingWallQr = false;
   Timer? _statusTimer;
 
-  // AUTO DISAPPEAR: Success / Error messages clear after 3 seconds
   void showMsg(String msg, bool isError) {
     _statusTimer?.cancel();
     setState(() => status = msg);
-    // Don't auto-clear the initial "Tap START" or LIVE status if it's the main status
-    // But for toast-like messages, clear after 3 sec and go back to default
     _statusTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       setState(() {
@@ -237,7 +235,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       status = sessionCode.isEmpty ? result : "✅ Session $sessionCode is LIVE";
       tabIndex = 1;
     });
-    // Auto-clear START message after 3 sec, keep LIVE
     _statusTimer?.cancel();
     _statusTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
@@ -331,7 +328,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     if (wallQrData.isEmpty) return;
     setState(() { isSavingWallQr = true; });
     try {
-      RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
       var image = await boundary.toImage(pixelRatio: 3.0);
       ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) throw "Could not capture";
@@ -362,7 +359,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
 
   Future<void> _shareWallQr() async {
     try {
-      RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
       var image = await boundary.toImage(pixelRatio: 3.0);
       ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return;
@@ -691,7 +688,6 @@ class _MemberScreenState extends State<MemberScreen> {
   void showMsg(String msg, bool error) {
     _msgTimer?.cancel();
     setState(() { status = msg; isError = error; });
-    // AUTO DISAPPEAR after 3 seconds
     _msgTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       setState(() { status = ""; isError = false; });
@@ -919,7 +915,7 @@ class _MemberIdCardState extends State<MemberIdCard> {
 
   Future<File?> _captureCard() async {
     try {
-      RenderRepaintBoundary boundary = _cardKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final RenderRepaintBoundary boundary = _cardKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
       var image = await boundary.toImage(pixelRatio: 3.0);
       ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return null;
