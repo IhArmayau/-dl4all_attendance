@@ -283,7 +283,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
   final GlobalKey _wallQrKey = GlobalKey();
   bool isSavingWallQr = false;
   Timer? _statusTimer;
-  // NEW: Saved session for today
   String savedSessionCode = "";
   bool hasSavedSession = false;
 
@@ -331,7 +330,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
 
-  // NEW: SAVE SESSION SO IT SURVIVES APP CLOSE / PHONE RESTART
   Future<void> _saveSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('dl4all_session_date', getTodayDate());
@@ -362,7 +360,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
         status = "✅ Found today's session $savedCode - Tap RESUME to continue with same QR";
       });
     } else {
-      // Old day - clear it
       if (savedDate != null && savedDate != getTodayDate()) {
         await _clearSavedSession();
       }
@@ -392,9 +389,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     sessionPassword = pass;
   }
 
-  // START = Resume today's session if exists, else create new
   void start() async {
-    // If there is a saved session for TODAY, RESUME it - same QR
     final prefs = await SharedPreferences.getInstance();
     final String? savedDate = prefs.getString('dl4all_session_date');
     final String? savedCode = prefs.getString('dl4all_session_code');
@@ -427,7 +422,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     });
   }
 
-  // START NEW = Force new QR, kill old printed paper
   void startNewSession() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -596,6 +590,82 @@ class _LeaderScreenState extends State<LeaderScreen> {
         body: _buildWallQr(),
       );
     }
+    // ONLY CHANGE: BACKUP SCAN - FULL SCREEN BIG CAMERA
+    if (tabIndex == 2) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          title: const Text("DL4ALL - BACKUP SCAN"),
+          backgroundColor: Colors.orange,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => setState(() => tabIndex = 0),
+          ),
+          actions: [
+            Center(child: Padding(padding: const EdgeInsets.only(right: 12), child: Text("Scanned: ${attendanceList.length}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)))),
+          ],
+        ),
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              color: Colors.orange.shade50,
+              child: Text(status.isEmpty ? "BACKUP MODE - Point camera to Member ID Card" : status, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(child: _tabButton(0, "LIVE LIST")),
+                  const SizedBox(width: 6),
+                  Expanded(child: _tabButton(1, "WALL QR")),
+                  const SizedBox(width: 6),
+                  Expanded(child: _tabButton(2, "BACKUP SCAN")),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Stack(
+                    children: [
+                      MobileScanner(onDetect: onBackupScan),
+                      Center(
+                        child: Container(
+                          width: 280,
+                          height: 280,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.green, width: 3),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        bottom: 14,
+                        left: 0,
+                        right: 0,
+                        child: Text("Put Member ID Card QR inside green box", textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text("PRESENT: ${attendanceList.length} MEMBERS  |  DATE: ${getTodayDate()}", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text("DL4ALL Leader - Live List"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
       body: Padding(
@@ -638,7 +708,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
                 ],
               ),
             ),
-            // NEW: RESUME BANNER
             if (hasSavedSession && sessionCode.isEmpty) ...[
               const SizedBox(height: 10),
               Container(
@@ -697,7 +766,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            // NEW: START NEW SESSION BUTTON
             if (hasSavedSession) ...[
               SizedBox(
                 width: double.infinity, height: 44,
@@ -723,7 +791,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
             Text("DATE: ${getTodayDate()}  |  PRESENT: ${attendanceList.length} MEMBERS", style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.green)),
             const Divider(),
             Expanded(
-              child: tabIndex == 2 ? _buildBackupScan() : _buildLiveList(),
+              child: _buildLiveList(),
             ),
             const SizedBox(height: 8),
             const Center(child: Text("Developed by HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE | DL4ALL Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
