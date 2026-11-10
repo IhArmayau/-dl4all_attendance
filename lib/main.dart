@@ -15,6 +15,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:gal/gal.dart';
 import 'package:wifi_iot/wifi_iot.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:excel/excel.dart';
 import 'hotspot_service.dart';
 
 void main() {
@@ -24,7 +25,6 @@ void main() {
 
 const String developerPhone = '08065395103';
 const String leaderUsername = "DL4ALL";
-// PRESIDENT ONLY - DO NOT SHARE WITH MEMBERS
 const String leaderPassword = "JALINGO2026";
 const String appLogo = 'assets/icon/dl4all_logo.jpeg';
 
@@ -65,13 +65,23 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FBF7),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.info_outline, color: Colors.green),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Container(
                   width: 150,
                   height: 150,
@@ -82,9 +92,7 @@ class HomeScreen extends StatelessWidget {
                     boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 8))],
                     border: Border.all(color: Colors.green.shade100, width: 3),
                   ),
-                  child: ClipOval(
-                    child: Image.asset(appLogo, width: 130, height: 130, fit: BoxFit.contain),
-                  ),
+                  child: ClipOval(child: Image.asset(appLogo, width: 130, height: 130, fit: BoxFit.contain)),
                 ),
                 const SizedBox(height: 16),
                 const Text("DL4ALL", style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 1)),
@@ -95,8 +103,6 @@ class HomeScreen extends StatelessWidget {
                   decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
                   child: const Text("JALINGO CDS GROUP", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
                 ),
-                const SizedBox(height: 8),
-                const Text("Mark Attendance in Seconds • No Internet Needed", style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity, height: 56,
@@ -117,35 +123,72 @@ class HomeScreen extends StatelessWidget {
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberScreen())),
                   ),
                 ),
-                const SizedBox(height: 32),
-                const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
-                const SizedBox(height: 2),
-                const Text("HABIBU ARMAYAU ISAH", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.3)),
-                const SizedBox(height: 2),
-                const Text("TR/26B/1651  |  DL4ALL PROJECT MANAGER", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
-                const SizedBox(height: 6),
-                GestureDetector(
-                  onTap: () {
-                    Clipboard.setData(const ClipboardData(text: developerPhone));
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Developer number copied: $developerPhone'), duration: Duration(seconds: 2)));
-                  },
-                  child: const Text("Developer Contact: $developerPhone  •  Tap to copy", style: TextStyle(color: Colors.grey, fontSize: 11)),
-                ),
-                const SizedBox(height: 10),
-                const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 11)),
-                const SizedBox(height: 2),
-                const Text("IDAJILI JOHN OJOCHEGBE", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
-                const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 18),
+                const SizedBox(height: 40),
                 const Divider(),
                 const SizedBox(height: 10),
                 const Text("© 2026 DL4ALL - Jalingo | Taraba State", style: TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                const SizedBox(height: 3),
-                const Text("Digital Literacy For All • NYSC CDS Group", style: TextStyle(color: Colors.grey, fontSize: 11), textAlign: TextAlign.center),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+                  child: const Text("About DL4ALL", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------- ABOUT ----------------
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("About DL4ALL"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Container(
+              width: 110, height: 110, padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Colors.green.shade100, width: 3)),
+              child: ClipOval(child: Image.asset(appLogo, width: 94, height: 94, fit: BoxFit.contain)),
+            ),
+            const SizedBox(height: 16),
+            const Text("DL4ALL - Jalingo", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.green)),
+            const Text("Digital Literacy For All", style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 24),
+            const Divider(),
+            const SizedBox(height: 16),
+            const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
+            const SizedBox(height: 4),
+            const Text("HABIBU ARMAYAU ISAH", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            const Text("TR/26B/1651  |  DL4ALL Project Manager", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: () {
+                Clipboard.setData(const ClipboardData(text: developerPhone));
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Developer number copied'), duration: Duration(seconds: 2)));
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(20)),
+                child: Text("Developer Contact: $developerPhone  •  Tap to copy", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 12)),
+            const SizedBox(height: 4),
+            const Text("IDAJILI JOHN OJOCHEGBE", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 24),
+            const Divider(),
+            const SizedBox(height: 12),
+            const Text("Version 1.0.0+8", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
+          ],
         ),
       ),
     );
@@ -168,7 +211,7 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
 
   void login() async {
     if (userController.text.trim().isEmpty || passController.text.trim().isEmpty) {
-      setState(() => status = "❌ Enter Username and Password");
+      setState(() => status = "Enter Username and Password");
       return;
     }
     setState(() { isLoading = true; status = ""; });
@@ -180,7 +223,7 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
     } else {
       setState(() {
         isLoading = false;
-        status = "❌ Wrong Username or Password\nOnly DL4ALL Leaders can enter.";
+        status = "Wrong Username or Password";
       });
       Future.delayed(const Duration(seconds: 3), () {
         if (mounted) setState(() => status = "");
@@ -205,20 +248,12 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
           children: [
             const SizedBox(height: 10),
             Container(
-              width: 120,
-              height: 120,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.green.shade100, width: 3),
-                boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.12), blurRadius: 15, offset: const Offset(0, 6))],
-              ),
+              width: 120, height: 120, padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Colors.green.shade100, width: 3), boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.12), blurRadius: 15, offset: const Offset(0, 6))]),
               child: ClipOval(child: Image.asset(appLogo, width: 104, height: 104, fit: BoxFit.contain)),
             ),
             const SizedBox(height: 16),
             const Text("LEADER ONLY", style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.green)),
-            const Text("DL4ALL Jalingo - Authorized Access", style: TextStyle(color: Colors.grey)),
             const SizedBox(height: 30),
             TextField(
               controller: userController,
@@ -250,13 +285,6 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
             ),
             const SizedBox(height: 16),
             if (status.isNotEmpty) Text(status, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 8),
-            const Text("PRESIDENT ONLY - Do not share this login with members.", textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF1B5E20), fontSize: 13, fontWeight: FontWeight.bold)),
-            const Text("Forgot password? Contact Developer: $developerPhone", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
-            const SizedBox(height: 8),
-            const Text("HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey)),
           ],
         ),
       ),
@@ -272,7 +300,7 @@ class LeaderScreen extends StatefulWidget {
 }
 
 class _LeaderScreenState extends State<LeaderScreen> {
-  String status = "Tap START to open Attendance";
+  String status = "";
   int tabIndex = 0;
   String sessionCode = "";
   String sessionSsid = "";
@@ -285,19 +313,15 @@ class _LeaderScreenState extends State<LeaderScreen> {
   Timer? _statusTimer;
   String savedSessionCode = "";
   bool hasSavedSession = false;
+  String _lastMarkedName = "";
+  bool _showMarkedPopup = false;
 
-  void showMsg(String msg, bool isError) {
+  void showMsg(String msg) {
     _statusTimer?.cancel();
     setState(() => status = msg);
     _statusTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
-      setState(() {
-        if (sessionCode.isNotEmpty) {
-          status = "✅ Session $sessionCode is LIVE";
-        } else {
-          status = "Tap START to open Attendance";
-        }
-      });
+      setState(() => status = "");
     });
   }
 
@@ -315,13 +339,13 @@ class _LeaderScreenState extends State<LeaderScreen> {
       if (!mounted) return;
       final exists = attendanceList.any((e) => e.code == code.toUpperCase());
       if (exists) {
-        showMsg("❌ $code already marked!", true);
+        showMsg("$code already marked");
         return;
       }
       setState(() {
         attendanceList.add(AttendanceRecord(name, code, batch, time, date));
       });
-      showMsg("✅ $name marked!", false);
+      showMsg("$name marked");
     };
   }
 
@@ -357,7 +381,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       setState(() {
         savedSessionCode = savedCode;
         hasSavedSession = true;
-        status = "✅ Found today's session $savedCode - Tap RESUME to continue with same QR";
       });
     } else {
       if (savedDate != null && savedDate != getTodayDate()) {
@@ -399,26 +422,18 @@ class _LeaderScreenState extends State<LeaderScreen> {
       sessionCode = savedCode;
       sessionSsid = savedSsid;
       sessionPassword = savedPass;
-      setState(() => status = "Resuming Session $sessionCode...");
     } else {
       _generateSession();
       await _saveSession();
-      setState(() => status = "Starting Session $sessionCode...");
     }
-    String result = await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
+    await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
     final realIp = await _detectLeaderIp();
     await _saveSession();
     setState(() {
       wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
-      status = sessionCode.isEmpty ? result : "✅ Session $sessionCode is LIVE - Same QR All Day";
       hasSavedSession = true;
       savedSessionCode = sessionCode;
       tabIndex = 1;
-    });
-    _statusTimer?.cancel();
-    _statusTimer = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      setState(() => status = "✅ Session $sessionCode is LIVE - Same QR All Day");
     });
   }
 
@@ -427,7 +442,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text("Start New Session?"),
-        content: Text("This will KILL the old QR $sessionCode.\nOld printed paper will STOP working.\n\nAre you sure you want a NEW QR?"),
+        content: Text("This will kill the old QR $sessionCode."),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("CANCEL")),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), child: const Text("YES, NEW QR")),
@@ -437,13 +452,11 @@ class _LeaderScreenState extends State<LeaderScreen> {
     if (confirm != true) return;
     await _clearSavedSession();
     _generateSession();
-    setState(() => status = "Starting NEW Session $sessionCode...");
-    String result = await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
+    await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
     final realIp = await _detectLeaderIp();
     await _saveSession();
     setState(() {
       wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
-      status = "✅ NEW Session $sessionCode is LIVE";
       hasSavedSession = true;
       savedSessionCode = sessionCode;
       tabIndex = 1;
@@ -470,13 +483,32 @@ class _LeaderScreenState extends State<LeaderScreen> {
     final date = getTodayDate();
     final exists = attendanceList.any((e) => e.code == memberCode);
     if (exists) {
-      showMsg("❌ $memberCode already marked!", true);
+      HapticFeedback.heavyImpact();
+      SystemSound.play(SystemSoundType.alert);
+      setState(() {
+        _lastMarkedName = "$name\nALREADY MARKED";
+        _showMarkedPopup = true;
+      });
+      showMsg("$memberCode already marked");
     } else {
       setState(() {
         attendanceList.add(AttendanceRecord(name, memberCode, batch, time, date));
       });
-      showMsg("✅ BEEP - $name marked via Card!", false);
+      HapticFeedback.vibrate();
+      SystemSound.play(SystemSoundType.click);
+      Future.delayed(const Duration(milliseconds: 300), () {
+        SystemSound.play(SystemSoundType.click);
+        HapticFeedback.vibrate();
+      });
+      setState(() {
+        _lastMarkedName = "$name\n$memberCode - Batch $batch";
+        _showMarkedPopup = true;
+      });
+      showMsg("$name marked");
     }
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _showMarkedPopup = false);
+    });
     Future.delayed(const Duration(seconds: 2), () {
       _backupScanLocked = false;
       _lastScannedCode = "";
@@ -485,7 +517,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
 
   void copyList() {
     if (attendanceList.isEmpty) {
-      showMsg("❌ No attendance yet", true);
+      showMsg("No attendance yet");
       return;
     }
     String text = "DL4ALL JALINGO ATTENDANCE - ${getTodayDate()}\n\n";
@@ -493,27 +525,53 @@ class _LeaderScreenState extends State<LeaderScreen> {
       text += "${i + 1}. ${attendanceList[i].name} | ${attendanceList[i].code} | Batch ${attendanceList[i].batch} | ${attendanceList[i].date} | ${attendanceList[i].time}\n";
     }
     Clipboard.setData(ClipboardData(text: text));
-    showMsg("✅ COPIED!", false);
+    showMsg("Copied");
   }
 
   void exportToExcel() async {
     if (attendanceList.isEmpty) {
-      showMsg("❌ No attendance yet to export", true);
+      showMsg("No attendance yet");
       return;
     }
-    String csv = "S/N,Full Name,State Code,Batch,Date,Time Marked\n";
-    for (int i = 0; i < attendanceList.length; i++) {
-      csv += "${i + 1},\"${attendanceList[i].name}\",${attendanceList[i].code},${attendanceList[i].batch},${attendanceList[i].date},${attendanceList[i].time}\n";
-    }
     try {
+      var excel = Excel.createExcel();
+      Sheet sheet = excel['DL4ALL Attendance'];
+      sheet.appendRow([
+        TextCellValue('S/N'),
+        TextCellValue('Full Name'),
+        TextCellValue('State Code'),
+        TextCellValue('Batch'),
+        TextCellValue('Date'),
+        TextCellValue('Time Marked'),
+      ]);
+      for (int col = 0; col < 6; col++) {
+        var cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: 0));
+        cell.cellStyle = CellStyle(bold: true, backgroundColorHex: ExcelColor.green, fontColorHex: ExcelColor.white);
+      }
+      for (int i = 0; i < attendanceList.length; i++) {
+        final r = attendanceList[i];
+        sheet.appendRow([
+          IntCellValue(i + 1),
+          TextCellValue(r.name),
+          TextCellValue(r.code),
+          TextCellValue(r.batch),
+          TextCellValue(r.date),
+          TextCellValue(r.time),
+        ]);
+      }
+      sheet.setColumnWidth(0, 8);
+      sheet.setColumnWidth(1, 30);
+      sheet.setColumnWidth(2, 18);
+      sheet.setColumnWidth(3, 10);
+      sheet.setColumnWidth(4, 15);
+      sheet.setColumnWidth(5, 15);
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/DL4ALL_Attendance_${getTodayDate().replaceAll('/', '-')}.csv');
-      await file.writeAsString(csv);
+      final file = File('${dir.path}/DL4ALL_Attendance_${getTodayDate().replaceAll('/', '-')}.xlsx');
+      await file.writeAsBytes(excel.save()!);
       await Share.shareXFiles([XFile(file.path)], text: 'DL4ALL Jalingo Attendance - ${getTodayDate()}', subject: 'DL4ALL Attendance');
-      showMsg("✅ EXCEL READY!", false);
+      showMsg("Excel Ready");
     } catch (e) {
-      Clipboard.setData(ClipboardData(text: csv));
-      showMsg("⚠️ Sharing failed, COPIED instead.", true);
+      showMsg("Export failed");
     }
   }
 
@@ -521,7 +579,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     setState(() {
       attendanceList.clear();
     });
-    showMsg("List cleared", false);
+    showMsg("List cleared");
   }
 
   Future<void> _saveWallQrToGallery() async {
@@ -541,19 +599,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
         bool granted = await Gal.requestAccess();
         if (!granted) {
           setState(() { isSavingWallQr = false; });
-          showMsg("❌ Allow Gallery permission", true);
+          showMsg("Allow Gallery permission");
           return;
         }
         await Gal.putImage(file.path);
       }
       setState(() { isSavingWallQr = false; });
-      showMsg("✅ Wall QR Saved to Gallery!", false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ Wall QR Saved to Gallery'), backgroundColor: Colors.green, duration: Duration(seconds: 2)),
-      );
+      showMsg("Wall QR Saved");
     } catch (e) {
       setState(() { isSavingWallQr = false; });
-      showMsg("❌ Save failed", true);
+      showMsg("Save failed");
     }
   }
 
@@ -568,7 +623,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       await file.writeAsBytes(byteData.buffer.asUint8List());
       await Share.shareXFiles([XFile(file.path)], text: 'DL4ALL Jalingo - WALL QR - Meeting Code $sessionCode');
     } catch (e) {
-      showMsg("❌ Share failed", true);
+      showMsg("Share failed");
     }
   }
 
@@ -578,43 +633,37 @@ class _LeaderScreenState extends State<LeaderScreen> {
       return Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: const Text("DL4ALL - WALL QR"),
+          title: const Text("WALL QR"),
           backgroundColor: Colors.green,
           foregroundColor: Colors.white,
           centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => setState(() => tabIndex = 0),
-          ),
+          leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => tabIndex = 0)),
         ),
         body: _buildWallQr(),
       );
     }
-    // ONLY CHANGE: BACKUP SCAN - FULL SCREEN BIG CAMERA
     if (tabIndex == 2) {
       return Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
-          title: const Text("DL4ALL - BACKUP SCAN"),
+          title: const Text("BACKUP SCAN"),
           backgroundColor: Colors.orange,
           foregroundColor: Colors.white,
           centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => setState(() => tabIndex = 0),
-          ),
+          leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => tabIndex = 0)),
           actions: [
-            Center(child: Padding(padding: const EdgeInsets.only(right: 12), child: Text("Scanned: ${attendanceList.length}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)))),
+            Center(child: Padding(padding: const EdgeInsets.only(right: 12), child: Text("${attendanceList.length}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)))),
           ],
         ),
         body: Column(
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              color: Colors.orange.shade50,
-              child: Text(status.isEmpty ? "BACKUP MODE - Point camera to Member ID Card" : status, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-            ),
+            if (status.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                color: Colors.orange.shade50,
+                child: Text(status, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
               child: Row(
@@ -637,20 +686,26 @@ class _LeaderScreenState extends State<LeaderScreen> {
                       MobileScanner(onDetect: onBackupScan),
                       Center(
                         child: Container(
-                          width: 280,
-                          height: 280,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.green, width: 3),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          width: 280, height: 280,
+                          decoration: BoxDecoration(border: Border.all(color: Colors.green, width: 3), borderRadius: BorderRadius.circular(16)),
                         ),
                       ),
-                      const Positioned(
-                        bottom: 14,
-                        left: 0,
-                        right: 0,
-                        child: Text("Put Member ID Card QR inside green box", textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                      ),
+                      if (_showMarkedPopup)
+                        Positioned.fill(
+                          child: Container(
+                            color: _lastMarkedName.contains("ALREADY") ? Colors.red.withOpacity(0.9) : Colors.green.withOpacity(0.92),
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(_lastMarkedName.contains("ALREADY") ? Icons.error : Icons.check_circle, size: 100, color: Colors.white),
+                                  const SizedBox(height: 16),
+                                  Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(_lastMarkedName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -659,7 +714,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
             const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text("PRESENT: ${attendanceList.length} MEMBERS  |  DATE: ${getTodayDate()}", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+              child: Text("PRESENT: ${attendanceList.length}  |  ${getTodayDate()}", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
             ),
             const SizedBox(height: 12),
           ],
@@ -667,7 +722,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text("DL4ALL Leader - Live List"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
+      appBar: AppBar(title: const Text("Leader - Live List"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -677,52 +732,25 @@ class _LeaderScreenState extends State<LeaderScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Colors.green[50], borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.green.shade100)),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
-                    child: const Icon(Icons.qr_code, color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(sessionCode.isEmpty ? (hasSavedSession ? "SAVED SESSION: $savedSessionCode" : "MEETING CODE: --") : "MEETING CODE: $sessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.green)),
-                        const SizedBox(height: 2),
-                        Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                        if (sessionSsid.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          const Divider(height: 1),
-                          const SizedBox(height: 8),
-                          Text("HOTSPOT NAME: $sessionSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.black)),
-                          const SizedBox(height: 3),
-                          Text("HOTSPOT PASSWORD: $sessionPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.red)),
-                          const SizedBox(height: 4),
-                          const Text("Settings > Hotspot > Set this Name + Password > Turn ON", style: TextStyle(fontSize: 11, color: Colors.black54)),
-                        ],
-                      ],
-                    ),
-                  ),
+                  Text(sessionCode.isEmpty ? (hasSavedSession ? "SAVED SESSION: $savedSessionCode" : "MEETING CODE: --") : "MEETING CODE: $sessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.green)),
+                  if (status.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(status, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  ],
+                  if (sessionSsid.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    Text("HOTSPOT: $sessionSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                    const SizedBox(height: 3),
+                    Text("PASSWORD: $sessionPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.red)),
+                  ],
                 ],
               ),
             ),
-            if (hasSavedSession && sessionCode.isEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.orange.shade300)),
-                child: Column(
-                  children: [
-                    Text("📋 You have a saved session for today: $savedSessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                    const SizedBox(height: 4),
-                    const Text("Old printed paper will still work if you tap RESUME.", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-                  ],
-                ),
-              ),
-            ],
             const SizedBox(height: 12),
             Row(
               children: [
@@ -742,7 +770,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     child: ElevatedButton(
                       onPressed: start,
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 6)),
-                      child: FittedBox(child: Text(hasSavedSession && sessionCode.isEmpty ? "RESUME TODAY'S SESSION" : "START ATTENDANCE", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                      child: FittedBox(child: Text(hasSavedSession && sessionCode.isEmpty ? "RESUME SESSION" : "START ATTENDANCE", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
                     ),
                   ),
                 ),
@@ -761,7 +789,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
                 Container(
                   height: 48, width: 48,
                   decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(24)),
-                  child: IconButton(onPressed: clearList, icon: const Icon(Icons.delete, color: Colors.red, size: 22), tooltip: "Clear List"),
+                  child: IconButton(onPressed: clearList, icon: const Icon(Icons.delete, color: Colors.red, size: 22)),
                 ),
               ],
             ),
@@ -771,7 +799,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
                 width: double.infinity, height: 44,
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text("START NEW SESSION - Kill Old QR", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: const Text("START NEW SESSION", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
                   onPressed: startNewSession,
                 ),
@@ -788,15 +816,11 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text("DATE: ${getTodayDate()}  |  PRESENT: ${attendanceList.length} MEMBERS", style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.green)),
+            Text("DATE: ${getTodayDate()}  |  PRESENT: ${attendanceList.length}", style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.green)),
             const Divider(),
-            Expanded(
-              child: _buildLiveList(),
-            ),
+            Expanded(child: _buildLiveList()),
             const SizedBox(height: 8),
-            const Center(child: Text("Developed by HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE | DL4ALL Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
-            const SizedBox(height: 4),
-            const Center(child: Text("© 2026 DL4ALL - Jalingo | Taraba State", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold))),
+            const Center(child: Text("© 2026 DL4ALL - Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold))),
           ],
         ),
       ),
@@ -824,7 +848,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
             Icon(Icons.groups_outlined, size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 12),
             const Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
-            const Text("Waiting...", style: TextStyle(color: Colors.grey)),
           ],
         ),
       );
@@ -858,8 +881,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
               Icon(Icons.qr_code_2, size: 80, color: Colors.grey.shade300),
               const SizedBox(height: 16),
               const Text("No QR Yet", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              const Text("Tap BACK then START ATTENDANCE\nto generate Wall QR", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () => setState(() => tabIndex = 0),
@@ -888,9 +909,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
               child: Column(
                 children: [
                   Container(
-                    width: 76,
-                    height: 76,
-                    padding: const EdgeInsets.all(5),
+                    width: 76, height: 76, padding: const EdgeInsets.all(5),
                     decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
                     child: ClipOval(child: Image.asset(appLogo, width: 66, height: 66, fit: BoxFit.contain)),
                   ),
@@ -902,42 +921,25 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
                     child: Text("MEETING CODE: $sessionCode", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
                   ),
-                  const SizedBox(height: 10),
-                  const Text("SCAN TO MARK ATTENDANCE", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.black54, letterSpacing: 1)),
                   const SizedBox(height: 20),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final double qrSize = constraints.maxWidth * 0.82;
-                      return SizedBox(
-                        width: qrSize,
-                        height: qrSize,
-                        child: QrImageView(data: wallQrData, size: qrSize),
-                      );
+                      return SizedBox(width: qrSize, height: qrSize, child: QrImageView(data: wallQrData, size: qrSize));
                     },
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.wifi, color: Colors.green.shade700, size: 18),
-                      const SizedBox(width: 6),
-                      Text("Auto-Connect • No Password Needed", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade700)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text("© 2026 DL4ALL Jalingo | HABIBU ARMAYAU ISAH", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  const Text("© 2026 DL4ALL Jalingo", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 12),
-          Text("PRESENT: ${attendanceList.length} MEMBERS (Live - Not on printed paper)", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54)),
-          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity, height: 54,
             child: ElevatedButton.icon(
               icon: isSavingWallQr ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.photo_library),
-              label: Text(isSavingWallQr ? "SAVING..." : "SAVE WALL QR TO GALLERY", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              label: Text(isSavingWallQr ? "SAVING..." : "SAVE TO GALLERY", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
               onPressed: isSavingWallQr ? null : _saveWallQrToGallery,
             ),
@@ -947,15 +949,11 @@ class _LeaderScreenState extends State<LeaderScreen> {
             width: double.infinity, height: 50,
             child: OutlinedButton.icon(
               icon: const Icon(Icons.share),
-              label: const Text("SHARE TO WHATSAPP / PRINT SHOP", style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text("SHARE", style: TextStyle(fontWeight: FontWeight.bold)),
               style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, side: const BorderSide(color: Colors.blue)),
               onPressed: _shareWallQr,
             ),
           ),
-          const SizedBox(height: 16),
-          const Text("PRINT AND PASTE ON WALL", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-          const SizedBox(height: 4),
-          const Text("Tap SAVE, go to Gallery\nPrint on A4 paper, paste on wall", textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13)),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity, height: 50,
@@ -968,22 +966,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildBackupScan() {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.orange.shade200)),
-          child: const Text("BACKUP MODE - If Hotspot fails\nPoint camera to Member's Printed ID Card\nWorks with NO hotspot, NO internet", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-        ),
-        const SizedBox(height: 10),
-        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onBackupScan))),
-        const SizedBox(height: 8),
-        Text("Scanned: ${attendanceList.length} members", style: const TextStyle(fontWeight: FontWeight.bold)),
-      ],
     );
   }
 }
@@ -1003,15 +985,17 @@ class _MemberScreenState extends State<MemberScreen> {
   bool isError = false;
   bool showScanner = false;
   String scannedLeaderInfo = "";
+  String scannedSsid = "";
+  String scannedPassword = "";
+  String scannedIp = "";
   bool _wallScanLocked = false;
   Timer? _msgTimer;
-
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
   void showMsg(String msg, bool error) {
     _msgTimer?.cancel();
     setState(() { status = msg; isError = error; });
-    _msgTimer = Timer(const Duration(seconds: 3), () {
+    _msgTimer = Timer(const Duration(seconds: 5), () {
       if (!mounted) return;
       setState(() { status = ""; isError = false; });
     });
@@ -1025,18 +1009,6 @@ class _MemberScreenState extends State<MemberScreen> {
     super.dispose();
   }
 
-  String _userFriendlyError(String raw) {
-    if (raw.toLowerCase().contains('socket') ||
-        raw.toLowerCase().contains('network') ||
-        raw.toLowerCase().contains('unreachable') ||
-        raw.toLowerCase().contains('connection') ||
-        raw.toLowerCase().contains('failed') ||
-        raw.toLowerCase().contains('error')) {
-      return 'Not connected to Leader Hotspot.\n\n1. Tap SCAN WALL QR\n2. Tap MARK again';
-    }
-    return raw;
-  }
-
   String _todayKey() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
@@ -1044,28 +1016,30 @@ class _MemberScreenState extends State<MemberScreen> {
 
   Future<void> _processWallQrCode(String code) async {
     if (!code.startsWith("DL4ALL|")) {
-      showMsg("❌ This is not a DL4ALL Wall QR", true);
+      showMsg("Not a DL4ALL QR", true);
       return;
     }
-    setState(() { status = "Connecting to Leader Hotspot..."; isError = false; showScanner = false; });
+    final parts = code.split("|");
+    final String ipPart = parts.length > 1 ? parts[1] : "";
+    final String ssid = parts.length > 2 ? parts[2] : "";
+    final String password = parts.length > 3 ? parts[3] : "";
+    setState(() { status = "Connecting..."; isError = false; showScanner = false; });
     try {
-      final parts = code.split("|");
-      final String ssid = parts.length > 2 ? parts[2] : "";
-      final String password = parts.length > 3 ? parts[3] : "";
       await WiFiForIoTPlugin.setEnabled(true);
       await Future.delayed(const Duration(seconds: 1));
       if (ssid.isNotEmpty) {
         await WiFiForIoTPlugin.connect(ssid, password: password, security: NetworkSecurity.WPA, joinOnce: true);
         await Future.delayed(const Duration(seconds: 2));
       }
-      HotspotService.setLeaderFromQr(code);
-      setState(() { scannedLeaderInfo = code; });
-      showMsg("✅ Connected to Leader Hotspot! Ready to mark.", false);
-    } catch (e) {
-      HotspotService.setLeaderFromQr(code);
-      setState(() { scannedLeaderInfo = code; });
-      showMsg("✅ QR Scanned! If not connected, connect to Leader WiFi manually.", false);
-    }
+    } catch (_) {}
+    HotspotService.setLeaderFromQr(code);
+    setState(() {
+      scannedLeaderInfo = code;
+      scannedIp = ipPart;
+      scannedSsid = ssid;
+      scannedPassword = password;
+    });
+    showMsg("QR Scanned", false);
   }
 
   void onWallQrScan(BarcodeCapture capture) async {
@@ -1082,36 +1056,40 @@ class _MemberScreenState extends State<MemberScreen> {
       final picker = ImagePicker();
       final XFile? picked = await picker.pickImage(source: ImageSource.gallery);
       if (picked == null) return;
-      setState(() { status = "Reading QR from Gallery..."; isError = false; });
+      setState(() { status = "Reading QR..."; isError = false; });
       final controller = MobileScannerController();
       final BarcodeCapture? result = await controller.analyzeImage(picked.path);
       await controller.dispose();
       if (result == null || result.barcodes.isEmpty) {
-        showMsg("❌ No QR found in that image. Pick the Wall QR image from WhatsApp.", true);
+        showMsg("No QR found", true);
         return;
       }
       final String? code = result.barcodes.first.rawValue;
       if (code == null || !code.startsWith("DL4ALL|")) {
-        showMsg("❌ This is not a DL4ALL Wall QR. Pick the correct image.", true);
+        showMsg("Not a DL4ALL QR", true);
         return;
       }
       await _processWallQrCode(code);
     } catch (e) {
-      showMsg("❌ Could not read QR. Try camera scan instead.", true);
+      showMsg("Could not read QR", true);
     }
   }
 
   void mark() async {
     if (nameController.text.trim().isEmpty) {
-      showMsg("❌ Please enter your Full Name", true);
+      showMsg("Enter Full Name", true);
       return;
     }
     if (codeController.text.trim().isEmpty) {
-      showMsg("❌ Please enter your State Code e.g. TR/26B/1651", true);
+      showMsg("Enter State Code", true);
       return;
     }
     if (selectedBatch == null) {
-      showMsg("❌ Please select your Batch", true);
+      showMsg("Select Batch", true);
+      return;
+    }
+    if (scannedLeaderInfo.isEmpty) {
+      showMsg("Scan Wall QR First", true);
       return;
     }
     final String today = _todayKey();
@@ -1120,15 +1098,15 @@ class _MemberScreenState extends State<MemberScreen> {
     final String? alreadyMarkedDate = prefs.getString('marked_date');
     final String? alreadyMarkedCode = prefs.getString('marked_code');
     if (alreadyMarkedDate == today) {
-      showMsg("❌ BLOCKED! This phone already marked today for $alreadyMarkedCode.\nOne phone = One person.", true);
+      showMsg("Already marked today: $alreadyMarkedCode", true);
       return;
     }
     final codeExists = attendanceList.any((e) => e.code == myCode);
     if (codeExists) {
-      showMsg("❌ BLOCKED! $myCode already marked today.", true);
+      showMsg("$myCode already marked", true);
       return;
     }
-    setState(() { status = "Connecting to Leader..."; isError = false; });
+    setState(() { status = "Connecting..."; isError = false; });
     try {
       String result = await HotspotService.markAttendance(
         nameController.text.trim(),
@@ -1138,7 +1116,7 @@ class _MemberScreenState extends State<MemberScreen> {
       if (result.toLowerCase().contains('not connected') ||
           result.toLowerCase().contains('unreachable') ||
           result.toLowerCase().contains('failed')) {
-        showMsg(_userFriendlyError(result), true);
+        showMsg("Not connected to Leader", true);
         return;
       }
       final now = DateTime.now();
@@ -1146,7 +1124,7 @@ class _MemberScreenState extends State<MemberScreen> {
       String todayDate = _todayKey();
       final exists = attendanceList.any((e) => e.code == myCode);
       if (exists) {
-        showMsg("❌ BLOCKED! $myCode already marked today.", true);
+        showMsg("$myCode already marked", true);
         return;
       }
       attendanceList.add(AttendanceRecord(
@@ -1159,59 +1137,87 @@ class _MemberScreenState extends State<MemberScreen> {
       await prefs.setString('marked_date', today);
       await prefs.setString('marked_code', myCode);
       await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
-      showMsg("✅ Attendance Marked! ${nameController.text.trim()} - Batch $selectedBatch", false);
+      showMsg("Attendance Marked - Batch $selectedBatch", false);
     } catch (e) {
-      showMsg(_userFriendlyError(e.toString()), true);
+      showMsg("Not connected to Leader", true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("DL4ALL Member"), backgroundColor: Colors.blue, foregroundColor: Colors.white, centerTitle: true),
+      appBar: AppBar(title: const Text("Member"), backgroundColor: Colors.blue, foregroundColor: Colors.white, centerTitle: true),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Text("Welcome to DL4ALL Jalingo", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            const Text("Mark your attendance in seconds", style: TextStyle(color: Colors.grey, fontSize: 13)),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.orange.shade200)),
-              child: const Text("⚠️ One Phone = One Person\nThis phone can mark only ONE attendance per day.", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 13)),
-            ),
+            const Text("DL4ALL Jalingo", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity, height: 56,
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.qr_code_scanner),
-                label: Text(scannedLeaderInfo.isEmpty ? "1. SCAN WALL QR" : "✅ WALL QR SCANNED - READY TO MARK", style: const TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(scannedLeaderInfo.isEmpty ? "1. SCAN WALL QR" : "WALL QR SCANNED", style: const TextStyle(fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(backgroundColor: scannedLeaderInfo.isEmpty ? Colors.green : Colors.green.shade800, foregroundColor: Colors.white),
                 onPressed: () => setState(() => showScanner = !showScanner),
               ),
             ),
+            if (scannedSsid.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green, width: 2)),
+                child: Column(
+                  children: [
+                    Text("IP: $scannedIp", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.blue)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: Text("HOTSPOT:\n$scannedSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                        ElevatedButton(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: scannedSsid));
+                            showMsg("Copied", false);
+                          },
+                          child: const Text("COPY"),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: Text("PASSWORD:\n$scannedPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.red))),
+                        ElevatedButton(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: scannedPassword));
+                            showMsg("Copied", false);
+                          },
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                          child: const Text("COPY"),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity, height: 50,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.photo_library),
-                label: const Text("UPLOAD QR FROM WHATSAPP / GALLERY", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                label: const Text("UPLOAD QR FROM GALLERY", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
                 onPressed: _uploadQrFromGallery,
               ),
             ),
-            const SizedBox(height: 6),
-            const Text("Leader sent QR to WhatsApp? Download it, then tap UPLOAD above.", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey)),
             if (showScanner) ...[
               const SizedBox(height: 12),
               SizedBox(
                 height: 280,
                 child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onWallQrScan)),
               ),
-              const SizedBox(height: 8),
-              const Text("Point camera to Wall QR - WiFi will connect automatically", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
             ],
             const SizedBox(height: 16),
             TextField(controller: nameController, decoration: const InputDecoration(labelText: "Full Name", border: OutlineInputBorder(), prefixIcon: Icon(Icons.person))),
@@ -1234,11 +1240,11 @@ class _MemberScreenState extends State<MemberScreen> {
               width: double.infinity, height: 50,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.badge_outlined),
-                label: const Text("MY ID CARD - For Printing / Backup", style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text("MY ID CARD", style: TextStyle(fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
                 onPressed: () {
                   if (nameController.text.trim().isEmpty || codeController.text.trim().isEmpty || selectedBatch == null) {
-                    showMsg("❌ Enter Name + State Code + Batch first to generate ID Card", true);
+                    showMsg("Enter Name + State Code + Batch first", true);
                     return;
                   }
                   Navigator.push(context, MaterialPageRoute(builder: (_) => MemberIdCard(name: nameController.text.trim().toUpperCase(), stateCode: codeController.text.trim().toUpperCase(), batch: selectedBatch!)));
@@ -1251,10 +1257,7 @@ class _MemberScreenState extends State<MemberScreen> {
             const SizedBox(height: 30),
             const Divider(),
             const SizedBox(height: 8),
-            const Text("© 2026 DL4ALL - Jalingo | Taraba State", style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-            const Text("Digital Literacy For All • NYSC CDS Group", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
-            const SizedBox(height: 4),
-            const Text("Developer: HABIBU ARMAYAU ISAH • $developerPhone", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
+            const Text("© 2026 DL4ALL - Jalingo", style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -1304,17 +1307,17 @@ class _MemberIdCardState extends State<MemberIdCard> {
       await file.writeAsBytes(byteData.buffer.asUint8List());
       return file;
     } catch (e) {
-      _showTemp("❌ Could not capture card");
+      _showTemp("Could not capture card");
       return null;
     }
   }
 
   void _saveDirectToGallery() async {
-    setState(() { isSaving = true; status = "Saving to Gallery..."; });
+    setState(() { isSaving = true; status = "Saving..."; });
     try {
       final file = await _captureCard();
       if (file == null) {
-        setState(() { isSaving = false; status = "❌ Failed to save"; });
+        setState(() { isSaving = false; status = "Failed to save"; });
         return;
       }
       if (await Gal.hasAccess()) {
@@ -1323,19 +1326,19 @@ class _MemberIdCardState extends State<MemberIdCard> {
         bool granted = await Gal.requestAccess();
         if (!granted) {
           setState(() { isSaving = false; });
-          _showTemp("❌ Please allow Gallery permission");
+          _showTemp("Allow Gallery permission");
           return;
         }
         await Gal.putImage(file.path);
       }
       setState(() { isSaving = false; });
-      _showTemp("✅ SAVED! Go to Gallery");
+      _showTemp("Saved");
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✅ ID Card Saved to Gallery'), backgroundColor: Colors.green, duration: Duration(seconds: 2)),
+        const SnackBar(content: Text('ID Card Saved'), backgroundColor: Colors.green, duration: Duration(seconds: 2)),
       );
     } catch (e) {
       setState(() { isSaving = false; });
-      _showTemp("❌ Save failed");
+      _showTemp("Save failed");
     }
   }
 
@@ -1343,14 +1346,14 @@ class _MemberIdCardState extends State<MemberIdCard> {
     final file = await _captureCard();
     if (file == null) return;
     await Share.shareXFiles([XFile(file.path)], text: 'My DL4ALL ID Card - ${widget.name} | ${widget.stateCode} | Batch ${widget.batch}');
-    _showTemp("✅ Shared! Send to Print Shop");
+    _showTemp("Shared");
   }
 
   @override
   Widget build(BuildContext context) {
     final String cardData = "DL4ALL-MEMBER|${widget.name}|${widget.stateCode}|${widget.batch}";
     return Scaffold(
-      appBar: AppBar(title: const Text("My DL4ALL ID Card"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
+      appBar: AppBar(title: const Text("My ID Card"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -1367,9 +1370,7 @@ class _MemberIdCardState extends State<MemberIdCard> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 56,
-                          height: 56,
-                          padding: const EdgeInsets.all(3),
+                          width: 56, height: 56, padding: const EdgeInsets.all(3),
                           decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
                           child: ClipOval(child: Image.asset(appLogo, width: 50, height: 50, fit: BoxFit.contain)),
                         ),
@@ -1394,10 +1395,8 @@ class _MemberIdCardState extends State<MemberIdCard> {
                       decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
                       child: Text("BATCH ${widget.batch}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
-                    const SizedBox(height: 10),
-                    const Text("Bring this card to CDS - Leader can scan even if hotspot fails", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey)),
                     const SizedBox(height: 6),
-                    const Text("© 2026 DL4ALL Jalingo | HABIBU ARMAYAU ISAH", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+                    const Text("© 2026 DL4ALL Jalingo", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
@@ -1417,7 +1416,7 @@ class _MemberIdCardState extends State<MemberIdCard> {
               width: double.infinity, height: 52,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.share),
-                label: const Text("SHARE TO WHATSAPP / PRINT SHOP", style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text("SHARE", style: TextStyle(fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, side: const BorderSide(color: Colors.blue)),
                 onPressed: _shareCard,
               ),
@@ -1425,8 +1424,6 @@ class _MemberIdCardState extends State<MemberIdCard> {
             const SizedBox(height: 16),
             if (status.isNotEmpty)
               Text(status, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-            const SizedBox(height: 6),
-            const Text("Tap SAVE, go to Gallery\nTake it to print shop, print on card paper.", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
           ],
         ),
       ),
