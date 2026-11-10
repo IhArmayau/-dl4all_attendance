@@ -107,7 +107,7 @@ class HomeScreen extends StatelessWidget {
                     Clipboard.setData(const ClipboardData(text: developerPhone));
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Developer number copied: $developerPhone'), duration: Duration(seconds: 2)));
                   },
-                  child: const Text("Developer Contact: $developerPhone  •  Tap to copy", style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 12)),
+                  child: const Text("Developer Contact: $developerPhone  •  Tap to copy", style: TextStyle(color: Colors.grey, fontSize: 11)),
                 ),
                 const SizedBox(height: 10),
                 const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 11)),
@@ -232,27 +232,54 @@ class _LeaderScreenState extends State<LeaderScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.green[50], borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade100)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Hotspot Name: DL4ALL-JALINGO", style: TextStyle(fontWeight: FontWeight.bold)),
-                  const Text("Password: dl4all123"),
-                  const SizedBox(height: 6),
-                  Text(status, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                ],
+            // FIX 2: Full width hotspot box
+            SizedBox(
+              width: double.infinity,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: Colors.green[50], borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade100)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("Hotspot Name: DL4ALL-JALINGO", style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text("Password: dl4all123"),
+                    const SizedBox(height: 6),
+                    Text(status, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
+            // FIX 1: Buttons in 1 line, no squeeze
             Row(
               children: [
-                Expanded(child: ElevatedButton(onPressed: start, style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white), child: const Text("START ATTENDANCE"))),
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: start,
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 6)),
+                      child: const FittedBox(child: Text("START ATTENDANCE", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                Expanded(child: ElevatedButton(onPressed: copyList, style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white), child: const Text("COPY LIST"))),
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: copyList,
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 6)),
+                      child: const FittedBox(child: Text("COPY LIST", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                IconButton(onPressed: clearList, icon: const Icon(Icons.delete, color: Colors.red), tooltip: "Clear List"),
+                Container(
+                  height: 48, width: 48,
+                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(24)),
+                  child: IconButton(onPressed: clearList, icon: const Icon(Icons.delete, color: Colors.red, size: 22), tooltip: "Clear List"),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -270,7 +297,24 @@ class _LeaderScreenState extends State<LeaderScreen> {
             const Divider(),
             Expanded(
               child: attendanceList.isEmpty
-                  ? const Center(child: Text("No one has marked yet.\nWaiting...", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)))
+                  // FIX 3: Better empty state, no big empty space
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.groups_outlined, size: 64, color: Colors.grey.shade300),
+                          const SizedBox(height: 12),
+                          const Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
+                          const Text("Waiting...", style: TextStyle(color: Colors.grey)),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
+                            child: const Text("Tell members to:\n1. Turn ON WiFi\n2. Connect to DL4ALL-JALINGO\n3. Password: dl4all123", textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Colors.black87)),
+                          ),
+                        ],
+                      ),
+                    )
                   : ListView.builder(
                       itemCount: attendanceList.length,
                       itemBuilder: (context, i) {
@@ -292,7 +336,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
             const Center(child: Text("Developed by HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE | DL4ALL Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
             GestureDetector(
               onTap: () => Clipboard.setData(const ClipboardData(text: developerPhone)),
-              child: const Center(child: Text("Developer Support: $developerPhone • Tap to copy", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.blue, fontWeight: FontWeight.bold))),
+              child: const Center(child: Text("Developer Support: $developerPhone • Tap to copy", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
             ),
             const SizedBox(height: 4),
             const Center(child: Text("© 2026 DL4ALL - Jalingo | Taraba State", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold))),
@@ -457,7 +501,7 @@ class _MemberScreenState extends State<MemberScreen> {
             const Text("© 2026 DL4ALL - Jalingo | Taraba State", style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
             const Text("Digital Literacy For All • NYSC CDS Group", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
             const SizedBox(height: 4),
-            const Text("Developer: HABIBU ARMAYAU ISAH • $developerPhone", style: TextStyle(fontSize: 11, color: Colors.blue, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+            const Text("Developer: HABIBU ARMAYAU ISAH • $developerPhone", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
           ],
         ),
       ),
