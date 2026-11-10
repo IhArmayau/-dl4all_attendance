@@ -15,7 +15,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:gal/gal.dart';
 import 'package:wifi_iot/wifi_iot.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:excel/excel.dart';
+import 'package:excel/excel.dart' hide Border;
 import 'hotspot_service.dart';
 
 void main() {
