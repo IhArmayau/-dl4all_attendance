@@ -11,6 +11,8 @@ void main() {
   runApp(const DL4AllApp());
 }
 
+const String developerPhone = '08065395103';
+
 class AttendanceRecord {
   final String name;
   final String code;
@@ -99,6 +101,14 @@ class HomeScreen extends StatelessWidget {
                 const Text("HABIBU ARMAYAU ISAH", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.3)),
                 const SizedBox(height: 2),
                 const Text("TR/26B/1651  |  DL4ALL PROJECT MANAGER", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () {
+                    Clipboard.setData(const ClipboardData(text: developerPhone));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Developer number copied: $developerPhone'), duration: Duration(seconds: 2)));
+                  },
+                  child: const Text("Developer Contact: $developerPhone  •  Tap to copy", style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 12)),
+                ),
                 const SizedBox(height: 10),
                 const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 11)),
                 const SizedBox(height: 2),
@@ -131,14 +141,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
   String status = "Tap START to open Hotspot";
 
   void showMsg(String msg, bool isError) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg, style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: isError ? Colors.red : Colors.green,
-        duration: const Duration(seconds: 3),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
     setState(() => status = msg);
   }
 
@@ -181,6 +183,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       text += "${i + 1}. ${attendanceList[i].name} | ${attendanceList[i].code} | Batch ${attendanceList[i].batch} | ${attendanceList[i].date} | ${attendanceList[i].time}\n";
     }
     text += "\nDeveloped by HABIBU ARMAYAU ISAH TR/26B/1651 - DL4ALL PROJECT MANAGER";
+    text += "\nDeveloper Contact: $developerPhone";
     text += "\nInitiated under IDAJILI JOHN OJOCHEGBE - CDS PRESIDENT";
     text += "\n© 2026 DL4ALL Jalingo";
     Clipboard.setData(ClipboardData(text: text));
@@ -197,6 +200,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       csv += "${i + 1},${attendanceList[i].name},${attendanceList[i].code},${attendanceList[i].batch},${attendanceList[i].date},${attendanceList[i].time}\n";
     }
     csv += "\n,,,,\nDL4ALL JALINGO CDS GROUP,,,\nDeveloped by HABIBU ARMAYAU ISAH,TR/26B/1651,DL4ALL PROJECT MANAGER,,\n";
+    csv += "Developer Contact,$developerPhone,,,\n";
     csv += "Initiated under IDAJILI JOHN OJOCHEGBE,CDS PRESIDENT,DL4ALL JALINGO,,\n";
     csv += "© 2026 DL4ALL Jalingo,,,,\n";
     try {
@@ -286,6 +290,10 @@ class _LeaderScreenState extends State<LeaderScreen> {
             ),
             const SizedBox(height: 8),
             const Center(child: Text("Developed by HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE | DL4ALL Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
+            GestureDetector(
+              onTap: () => Clipboard.setData(const ClipboardData(text: developerPhone)),
+              child: const Center(child: Text("Developer Support: $developerPhone • Tap to copy", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.blue, fontWeight: FontWeight.bold))),
+            ),
             const SizedBox(height: 4),
             const Center(child: Text("© 2026 DL4ALL - Jalingo | Taraba State", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold))),
           ],
@@ -312,14 +320,6 @@ class _MemberScreenState extends State<MemberScreen> {
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
   void showMsg(String msg, bool error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg, style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: error ? Colors.red : Colors.green,
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
     setState(() { status = msg; isError = error; });
   }
 
@@ -456,6 +456,8 @@ class _MemberScreenState extends State<MemberScreen> {
             const SizedBox(height: 8),
             const Text("© 2026 DL4ALL - Jalingo | Taraba State", style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
             const Text("Digital Literacy For All • NYSC CDS Group", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
+            const SizedBox(height: 4),
+            const Text("Developer: HABIBU ARMAYAU ISAH • $developerPhone", style: TextStyle(fontSize: 11, color: Colors.blue, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
           ],
         ),
       ),
