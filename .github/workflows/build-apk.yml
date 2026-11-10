@@ -29,7 +29,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.35.4'
           channel: 'stable'
 
       - name: Clean
@@ -38,7 +38,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # FIXED: Was --debug (167 MB, won't install) -> Now --release --split-per-abi (25 MB, will install)
       - name: Build APK Release
         run: flutter build apk --release --split-per-abi
 
