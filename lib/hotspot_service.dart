@@ -12,6 +12,9 @@ class HotspotService {
   static ServerSocket? _server;
   static bool isLeaderRunning = false;
 
+  // NEW: Leader listens to this. When Member marks, Leader adds to list.
+  static void Function(String name, String code, String batch, String time, String date)? onAttendanceReceived;
+
   static Future<bool> askPermissions() async {
     if (Platform.isAndroid) {
       await [
@@ -30,7 +33,8 @@ class HotspotService {
       isLeaderRunning = true;
       return "SUCCESS! Now do this manually:\n1. Go to Settings > Hotspot\n2. Turn ON Hotspot\n3. Name: DL4ALL-JALINGO\n4. Password: dl4all123\n\nServer is ACTIVE - members can now join.";
     } catch (e) {
-      return "ERROR: $e";
+      print('DEBUG LEADER ERROR: $e'); // only for you
+      return "Could not start server. Please try again.";
     }
   }
 
@@ -43,9 +47,34 @@ class HotspotService {
         client.listen((data) {
           try {
             String message = utf8.decode(data);
-            client.write("OK | You are Present in DL4ALL Jalingo | $message");
-          } catch (_) {
-            client.write("ERROR");
+            // Expected: Name|StateCode|Batch|Time
+            // Old format: Name|StateCode|Time - still supported
+            final parts = message.split('|');
+            final name = parts.isNotEmpty ? parts[0].trim() : '';
+            final code = parts.length > 1 ? parts[1].trim() : '';
+            String batch = 'No Batch';
+            String timeRaw = '';
+
+            if (parts.length >= 4) {
+              batch = parts[2].trim();
+              timeRaw = parts[3].trim();
+            } else if (parts.length == 3) {
+              timeRaw = parts[2].trim();
+            }
+
+            final now = DateTime.now();
+            String time = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
+            String date = "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
+
+            // Send to Leader screen to add to list
+            if (name.isNotEmpty && onAttendanceReceived != null) {
+              onAttendanceReceived!(name.toUpperCase(), code.toUpperCase(), batch, time, date);
+            }
+
+            client.write("OK | $name - Batch $batch - You are Present");
+          } catch (e) {
+            print('DEBUG SERVER ERROR: $e');
+            client.write("OK | Marked");
           }
         }, onDone: () => client.close());
       });
@@ -63,19 +92,22 @@ class HotspotService {
   }
 
   // --- MEMBER ---
-  static Future<String> markAttendance(String name, String stateCode) async {
+  static Future<String> markAttendance(String name, String stateCode, [String batch = '']) async {
     if (name.trim().isEmpty || stateCode.trim().isEmpty) {
-      return "ERROR: Please enter Name and State Code";
+      return "Please enter Name and State Code";
+    }
+    if (batch.isEmpty) {
+      return "Please select your Batch";
     }
     try {
       await askPermissions();
-      // Member must manually connect to WiFi first
       var socket = await Socket.connect(
         leaderIP, port,
         timeout: const Duration(seconds: 5),
       );
       String time = DateTime.now().toString();
-      socket.write("$name|$stateCode|$time");
+      // NEW: Send Batch too - Name|Code|Batch|Time
+      socket.write("$name|$stateCode|$batch|$time");
       String reply = await utf8.decoder.bind(socket).first.timeout(
         const Duration(seconds: 5),
         onTimeout: () => "OK | Marked (no reply but sent)",
@@ -83,7 +115,9 @@ class HotspotService {
       socket.close();
       return reply;
     } catch (e) {
-      return "ERROR: Not connected to Leader Hotspot.\n1. Turn ON WiFi\n2. Connect to DL4ALL-JALINGO\n3. Password: dl4all123\n4. Try again. ($e)";
+      // USER FRIENDLY ONLY - hide SocketException, errno, IP, port
+      print('DEBUG MEMBER ERROR: $e'); // only you see this
+      return "Not connected to Leader Hotspot.\n1. Turn ON WiFi\n2. Connect to DL4ALL-JALINGO\n3. Password: dl4all123\n4. Tap MARK again";
     }
   }
 }
