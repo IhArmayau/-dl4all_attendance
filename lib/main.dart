@@ -283,6 +283,9 @@ class _LeaderScreenState extends State<LeaderScreen> {
   final GlobalKey _wallQrKey = GlobalKey();
   bool isSavingWallQr = false;
   Timer? _statusTimer;
+  // NEW: Saved session for today
+  String savedSessionCode = "";
+  bool hasSavedSession = false;
 
   void showMsg(String msg, bool isError) {
     _statusTimer?.cancel();
@@ -308,6 +311,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
   @override
   void initState() {
     super.initState();
+    _loadSavedSession();
     HotspotService.onAttendanceReceived = (name, code, batch, time, date) {
       if (!mounted) return;
       final exists = attendanceList.any((e) => e.code == code.toUpperCase());
@@ -325,6 +329,44 @@ class _LeaderScreenState extends State<LeaderScreen> {
   String getTodayDate() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
+  }
+
+  // NEW: SAVE SESSION SO IT SURVIVES APP CLOSE / PHONE RESTART
+  Future<void> _saveSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('dl4all_session_date', getTodayDate());
+    await prefs.setString('dl4all_session_code', sessionCode);
+    await prefs.setString('dl4all_session_ssid', sessionSsid);
+    await prefs.setString('dl4all_session_pass', sessionPassword);
+  }
+
+  Future<void> _clearSavedSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('dl4all_session_date');
+    await prefs.remove('dl4all_session_code');
+    await prefs.remove('dl4all_session_ssid');
+    await prefs.remove('dl4all_session_pass');
+  }
+
+  Future<void> _loadSavedSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? savedDate = prefs.getString('dl4all_session_date');
+    final String? savedCode = prefs.getString('dl4all_session_code');
+    final String? savedSsid = prefs.getString('dl4all_session_ssid');
+    final String? savedPass = prefs.getString('dl4all_session_pass');
+    if (savedDate == getTodayDate() && savedCode != null && savedCode.isNotEmpty && savedSsid != null && savedPass != null) {
+      if (!mounted) return;
+      setState(() {
+        savedSessionCode = savedCode;
+        hasSavedSession = true;
+        status = "✅ Found today's session $savedCode - Tap RESUME to continue with same QR";
+      });
+    } else {
+      // Old day - clear it
+      if (savedDate != null && savedDate != getTodayDate()) {
+        await _clearSavedSession();
+      }
+    }
   }
 
   Future<String> _detectLeaderIp() async {
@@ -350,20 +392,67 @@ class _LeaderScreenState extends State<LeaderScreen> {
     sessionPassword = pass;
   }
 
+  // START = Resume today's session if exists, else create new
   void start() async {
-    _generateSession();
-    setState(() => status = "Starting Session $sessionCode...");
+    // If there is a saved session for TODAY, RESUME it - same QR
+    final prefs = await SharedPreferences.getInstance();
+    final String? savedDate = prefs.getString('dl4all_session_date');
+    final String? savedCode = prefs.getString('dl4all_session_code');
+    final String? savedSsid = prefs.getString('dl4all_session_ssid');
+    final String? savedPass = prefs.getString('dl4all_session_pass');
+    if (savedDate == getTodayDate() && savedCode != null && savedCode.isNotEmpty && savedSsid != null && savedPass != null) {
+      sessionCode = savedCode;
+      sessionSsid = savedSsid;
+      sessionPassword = savedPass;
+      setState(() => status = "Resuming Session $sessionCode...");
+    } else {
+      _generateSession();
+      await _saveSession();
+      setState(() => status = "Starting Session $sessionCode...");
+    }
     String result = await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
     final realIp = await _detectLeaderIp();
+    await _saveSession();
     setState(() {
       wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
-      status = sessionCode.isEmpty ? result : "✅ Session $sessionCode is LIVE";
+      status = sessionCode.isEmpty ? result : "✅ Session $sessionCode is LIVE - Same QR All Day";
+      hasSavedSession = true;
+      savedSessionCode = sessionCode;
       tabIndex = 1;
     });
     _statusTimer?.cancel();
     _statusTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
-      setState(() => status = "✅ Session $sessionCode is LIVE");
+      setState(() => status = "✅ Session $sessionCode is LIVE - Same QR All Day");
+    });
+  }
+
+  // START NEW = Force new QR, kill old printed paper
+  void startNewSession() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text("Start New Session?"),
+        content: Text("This will KILL the old QR $sessionCode.\nOld printed paper will STOP working.\n\nAre you sure you want a NEW QR?"),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("CANCEL")),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), child: const Text("YES, NEW QR")),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    await _clearSavedSession();
+    _generateSession();
+    setState(() => status = "Starting NEW Session $sessionCode...");
+    String result = await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
+    final realIp = await _detectLeaderIp();
+    await _saveSession();
+    setState(() {
+      wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
+      status = "✅ NEW Session $sessionCode is LIVE";
+      hasSavedSession = true;
+      savedSessionCode = sessionCode;
+      tabIndex = 1;
     });
   }
 
@@ -530,7 +619,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(sessionCode.isEmpty ? "MEETING CODE: --" : "MEETING CODE: $sessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.green)),
+                        Text(sessionCode.isEmpty ? (hasSavedSession ? "SAVED SESSION: $savedSessionCode" : "MEETING CODE: --") : "MEETING CODE: $sessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.green)),
                         const SizedBox(height: 2),
                         Text(status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                         if (sessionSsid.isNotEmpty) ...[
@@ -549,6 +638,22 @@ class _LeaderScreenState extends State<LeaderScreen> {
                 ],
               ),
             ),
+            // NEW: RESUME BANNER
+            if (hasSavedSession && sessionCode.isEmpty) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.orange.shade300)),
+                child: Column(
+                  children: [
+                    Text("📋 You have a saved session for today: $savedSessionCode", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                    const SizedBox(height: 4),
+                    const Text("Old printed paper will still work if you tap RESUME.", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [
@@ -568,7 +673,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     child: ElevatedButton(
                       onPressed: start,
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 6)),
-                      child: const FittedBox(child: Text("START ATTENDANCE", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                      child: FittedBox(child: Text(hasSavedSession && sessionCode.isEmpty ? "RESUME TODAY'S SESSION" : "START ATTENDANCE", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
                     ),
                   ),
                 ),
@@ -592,6 +697,19 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            // NEW: START NEW SESSION BUTTON
+            if (hasSavedSession) ...[
+              SizedBox(
+                width: double.infinity, height: 44,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text("START NEW SESSION - Kill Old QR", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
+                  onPressed: startNewSession,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity, height: 48,
               child: ElevatedButton.icon(
@@ -739,14 +857,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  // PRESENT COUNT REMOVED FROM PRINTED QR - WILL NOT APPEAR ON PAPER
                   const Text("© 2026 DL4ALL Jalingo | HABIBU ARMAYAU ISAH", style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 12),
-          // Live count shown on screen only, OUTSIDE RepaintBoundary, so it won't be printed
           Text("PRESENT: ${attendanceList.length} MEMBERS (Live - Not on printed paper)", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54)),
           const SizedBox(height: 8),
           SizedBox(
