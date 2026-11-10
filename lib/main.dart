@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'hotspot_service.dart';
 
 void main() {
@@ -130,7 +133,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// ---------------- LEADER ----------------
+// ---------------- LEADER - METHOD 4 + BACKUP ----------------
 class LeaderScreen extends StatefulWidget {
   const LeaderScreen({super.key});
   @override
@@ -139,6 +142,10 @@ class LeaderScreen extends StatefulWidget {
 
 class _LeaderScreenState extends State<LeaderScreen> {
   String status = "Tap START to open Hotspot";
+  int tabIndex = 0;
+  String wallQrData = "DL4ALL|192.168.43.1:8080|DL4ALL-JALINGO|dl4all123";
+  bool _backupScanLocked = false; // FIX: Prevent double scan
+  String _lastScannedCode = "";
 
   void showMsg(String msg, bool isError) {
     setState(() => status = msg);
@@ -149,7 +156,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     super.initState();
     HotspotService.onAttendanceReceived = (name, code, batch, time, date) {
       if (!mounted) return;
-      // LEADER BLOCK: Same code cannot mark twice
       final exists = attendanceList.any((e) => e.code == code.toUpperCase());
       if (exists) {
         showMsg("❌ $code already marked! Duplicate blocked", true);
@@ -167,10 +173,67 @@ class _LeaderScreenState extends State<LeaderScreen> {
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
 
+  // FIX: Detect real Leader IP for Wall QR - Samsung = 192.168.137.1, Tecno = 192.168.43.1
+  Future<String> _detectLeaderIp() async {
+    try {
+      for (var interface in await NetworkInterface.list()) {
+        for (var addr in interface.addresses) {
+          if (addr.type == InternetAddressType.IPv4 && !addr.isLoopback && addr.address.startsWith("192.168.")) {
+            // Leader hotspot IP is usually .1 - find our own WiFi IP and guess gateway
+            final parts = addr.address.split('.');
+            if (parts.length == 4) return "${parts[0]}.${parts[1]}.${parts[2]}.1";
+          }
+        }
+      }
+    } catch (_) {}
+    return "192.168.43.1";
+  }
+
   void start() async {
     setState(() => status = "Starting Hotspot DL4ALL-JALINGO...");
     String result = await HotspotService.startAsLeader();
-    showMsg(result, false);
+    // After server starts, try to detect real IP for Wall QR
+    final realIp = await _detectLeaderIp();
+    setState(() {
+      wallQrData = "DL4ALL|$realIp:8080|DL4ALL-JALINGO|dl4all123";
+      status = result;
+      tabIndex = 1;
+    });
+  }
+
+  void onBackupScan(BarcodeCapture capture) {
+    if (_backupScanLocked) return;
+    final String? code = capture.barcodes.first.rawValue;
+    if (code == null || !code.startsWith("DL4ALL-MEMBER|")) return;
+    if (code == _lastScannedCode) return; // Same card still in front of camera
+    _backupScanLocked = true;
+    _lastScannedCode = code;
+    final parts = code.split("|");
+    if (parts.length < 4) {
+      _backupScanLocked = false;
+      return;
+    }
+    final name = parts[1];
+    final memberCode = parts[2].toUpperCase();
+    final batch = parts[3];
+    final now = DateTime.now();
+    final time = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
+    final date = getTodayDate();
+
+    final exists = attendanceList.any((e) => e.code == memberCode);
+    if (exists) {
+      showMsg("❌ $memberCode already marked!", true);
+    } else {
+      setState(() {
+        attendanceList.add(AttendanceRecord(name, memberCode, batch, time, date));
+      });
+      showMsg("✅ BEEP - $name marked via Card!", false);
+    }
+    // Unlock after 2 seconds so next card can be scanned
+    Future.delayed(const Duration(seconds: 2), () {
+      _backupScanLocked = false;
+      _lastScannedCode = "";
+    });
   }
 
   void copyList() {
@@ -232,7 +295,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // FIX 2: Full width hotspot box
             SizedBox(
               width: double.infinity,
               child: Container(
@@ -250,7 +312,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            // FIX 1: Buttons in 1 line, no squeeze
+            Row(
+              children: [
+                Expanded(child: _tabButton(0, "LIVE LIST")),
+                const SizedBox(width: 6),
+                Expanded(child: _tabButton(1, "WALL QR")),
+                const SizedBox(width: 6),
+                Expanded(child: _tabButton(2, "BACKUP SCAN")),
+              ],
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -296,41 +367,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
             Text("DATE: ${getTodayDate()}  |  PRESENT: ${attendanceList.length} MEMBERS", style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.green)),
             const Divider(),
             Expanded(
-              child: attendanceList.isEmpty
-                  // FIX 3: Better empty state, no big empty space
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.groups_outlined, size: 64, color: Colors.grey.shade300),
-                          const SizedBox(height: 12),
-                          const Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
-                          const Text("Waiting...", style: TextStyle(color: Colors.grey)),
-                          const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
-                            child: const Text("Tell members to:\n1. Turn ON WiFi\n2. Connect to DL4ALL-JALINGO\n3. Password: dl4all123", textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Colors.black87)),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: attendanceList.length,
-                      itemBuilder: (context, i) {
-                        final r = attendanceList[i];
-                        return Card(
-                          elevation: 1,
-                          child: ListTile(
-                            leading: CircleAvatar(backgroundColor: Colors.green, foregroundColor: Colors.white, child: Text(r.batch, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-                            title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text("${r.code} - Batch ${r.batch}\n${r.date}"),
-                            trailing: Text(r.time, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            isThreeLine: true,
-                          ),
-                        );
-                      },
-                    ),
+              child: tabIndex == 1 ? _buildWallQr() : tabIndex == 2 ? _buildBackupScan() : _buildLiveList(),
             ),
             const SizedBox(height: 8),
             const Center(child: Text("Developed by HABIBU ARMAYAU ISAH | TR/26B/1651\nPresident: IDAJILI JOHN OJOCHEGBE | DL4ALL Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey))),
@@ -345,9 +382,105 @@ class _LeaderScreenState extends State<LeaderScreen> {
       ),
     );
   }
+
+  Widget _tabButton(int index, String label) {
+    final bool active = tabIndex == index;
+    return SizedBox(
+      height: 40,
+      child: ElevatedButton(
+        onPressed: () => setState(() => tabIndex = index),
+        style: ElevatedButton.styleFrom(backgroundColor: active ? Colors.green : Colors.grey.shade200, foregroundColor: active ? Colors.white : Colors.black87, padding: const EdgeInsets.symmetric(horizontal: 4)),
+        child: FittedBox(child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+      ),
+    );
+  }
+
+  Widget _buildLiveList() {
+    if (attendanceList.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.groups_outlined, size: 64, color: Colors.grey.shade300),
+            const SizedBox(height: 12),
+            const Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text("Waiting...", style: TextStyle(color: Colors.grey)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
+              child: const Text("Tell members to:\n1. Tap SCAN WALL QR\n2. Point to Wall QR from seat\n3. Tap MARK", textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Colors.black87)),
+            ),
+          ],
+        ),
+      );
+    }
+    return ListView.builder(
+      itemCount: attendanceList.length,
+      itemBuilder: (context, i) {
+        final r = attendanceList[i];
+        return Card(
+          elevation: 1,
+          child: ListTile(
+            leading: CircleAvatar(backgroundColor: Colors.green, foregroundColor: Colors.white, child: Text(r.batch, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+            title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text("${r.code} - Batch ${r.batch}\n${r.date}"),
+            trailing: Text(r.time, style: const TextStyle(fontWeight: FontWeight.bold)),
+            isThreeLine: true,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildWallQr() {
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            color: Colors.white,
+            child: Column(
+              children: [
+                const Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green)),
+                const Text("SCAN THIS QR FROM YOUR SEAT", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                QrImageView(data: wallQrData, size: 260),
+                const SizedBox(height: 12),
+                Text("QR: $wallQrData", textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                const SizedBox(height: 6),
+                const Text("Hotspot: DL4ALL-JALINGO", style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text("Password: dl4all123", style: TextStyle(fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text("PRINT THIS PAGE AND PASTE ON WALL\nMembers scan from seat - Nobody comes to Leader", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+          const SizedBox(height: 8),
+          const Text("How to print: Screenshot this screen, print on A4, paste on wall.", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBackupScan() {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.orange.shade200)),
+          child: const Text("BACKUP MODE - If Hotspot fails\nPoint camera to Member's Printed ID Card\nWorks with NO hotspot, NO internet", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        ),
+        const SizedBox(height: 10),
+        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onBackupScan))),
+        const SizedBox(height: 8),
+        Text("Scanned: ${attendanceList.length} members", style: const TextStyle(fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
 }
 
-// ---------------- MEMBER - WITH 1 PHONE = 1 PERSON LOCK ----------------
+// ---------------- MEMBER ----------------
 class MemberScreen extends StatefulWidget {
   const MemberScreen({super.key});
   @override
@@ -360,6 +493,9 @@ class _MemberScreenState extends State<MemberScreen> {
   String? selectedBatch;
   String status = "";
   bool isError = false;
+  bool showScanner = false;
+  String scannedLeaderInfo = "";
+  bool _wallScanLocked = false; // FIX: Prevent double scan
 
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -374,7 +510,7 @@ class _MemberScreenState extends State<MemberScreen> {
         raw.toLowerCase().contains('connection') ||
         raw.toLowerCase().contains('failed') ||
         raw.toLowerCase().contains('error')) {
-      return 'Not connected to Leader Hotspot.\n\n1. Turn ON WiFi\n2. Connect to DL4ALL-JALINGO\n3. Password: dl4all123\n4. Tap MARK again';
+      return 'Not connected to Leader Hotspot.\n\n1. Tap SCAN WALL QR\n2. Point to Wall QR from seat\n3. Tap MARK again';
     }
     return raw;
   }
@@ -382,6 +518,22 @@ class _MemberScreenState extends State<MemberScreen> {
   String _todayKey() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
+  }
+
+  // FIXED - NOW SAVES QR IP TO HotspotService
+  void onWallQrScan(BarcodeCapture capture) {
+    if (_wallScanLocked) return;
+    final String? code = capture.barcodes.first.rawValue;
+    if (code == null || !code.startsWith("DL4ALL|")) return;
+    _wallScanLocked = true;
+    // *** THIS ONE LINE WAS MISSING BEFORE ***
+    HotspotService.setLeaderFromQr(code);
+    setState(() {
+      scannedLeaderInfo = code;
+      showScanner = false;
+    });
+    showMsg("✅ Wall QR Scanned! Leader IP saved: $code\nNow enter your details and tap MARK.", false);
+    Future.delayed(const Duration(seconds: 2), () => _wallScanLocked = false);
   }
 
   void mark() async {
@@ -401,7 +553,6 @@ class _MemberScreenState extends State<MemberScreen> {
     final String today = _todayKey();
     final String myCode = codeController.text.trim().toUpperCase();
 
-    // --- LOCK 1: This phone already marked today? ---
     final prefs = await SharedPreferences.getInstance();
     final String? alreadyMarkedDate = prefs.getString('marked_date');
     final String? alreadyMarkedCode = prefs.getString('marked_code');
@@ -411,7 +562,6 @@ class _MemberScreenState extends State<MemberScreen> {
       return;
     }
 
-    // --- LOCK 2: This State Code already marked? (on this phone / leader list) ---
     final codeExists = attendanceList.any((e) => e.code == myCode);
     if (codeExists) {
       showMsg("❌ BLOCKED! $myCode already marked today.", true);
@@ -449,7 +599,6 @@ class _MemberScreenState extends State<MemberScreen> {
         todayDate,
       ));
 
-      // --- SAVE LOCK: Remember this phone marked today ---
       await prefs.setString('marked_date', today);
       await prefs.setString('marked_code', myCode);
       await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
@@ -477,7 +626,26 @@ class _MemberScreenState extends State<MemberScreen> {
               decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.orange.shade200)),
               child: const Text("⚠️ One Phone = One Person\nThis phone can mark only ONE attendance per day.", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 13)),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity, height: 56,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(scannedLeaderInfo.isEmpty ? "1. SCAN WALL QR (From Your Seat)" : "✅ WALL QR SCANNED - READY TO MARK", style: const TextStyle(fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(backgroundColor: scannedLeaderInfo.isEmpty ? Colors.green : Colors.green.shade800, foregroundColor: Colors.white),
+                onPressed: () => setState(() => showScanner = !showScanner),
+              ),
+            ),
+            if (showScanner) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 280,
+                child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onWallQrScan)),
+              ),
+              const SizedBox(height: 8),
+              const Text("Point camera to Wall QR pasted on wall - No need to go to Leader", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ],
+            const SizedBox(height: 16),
             TextField(controller: nameController, decoration: const InputDecoration(labelText: "Full Name", border: OutlineInputBorder(), prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 14),
             TextField(controller: codeController, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: "State Code e.g TR/25A/1234", border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge))),
@@ -491,7 +659,23 @@ class _MemberScreenState extends State<MemberScreen> {
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity, height: 56,
-              child: ElevatedButton(onPressed: mark, style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white), child: const Text("MARK MY ATTENDANCE", style: TextStyle(fontWeight: FontWeight.bold))),
+              child: ElevatedButton(onPressed: mark, style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white), child: const Text("2. MARK MY ATTENDANCE", style: TextStyle(fontWeight: FontWeight.bold))),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity, height: 50,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.badge_outlined),
+                label: const Text("MY ID CARD - For Printing / Backup", style: TextStyle(fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
+                onPressed: () {
+                  if (nameController.text.trim().isEmpty || codeController.text.trim().isEmpty || selectedBatch == null) {
+                    showMsg("❌ Enter Name + State Code + Batch first to generate ID Card", true);
+                    return;
+                  }
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => MemberIdCard(name: nameController.text.trim().toUpperCase(), stateCode: codeController.text.trim().toUpperCase(), batch: selectedBatch!)));
+                },
+              ),
             ),
             const SizedBox(height: 20),
             Text(status, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: isError ? Colors.red : Colors.green)),
@@ -502,6 +686,49 @@ class _MemberScreenState extends State<MemberScreen> {
             const Text("Digital Literacy For All • NYSC CDS Group", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
             const SizedBox(height: 4),
             const Text("Developer: HABIBU ARMAYAU ISAH • $developerPhone", style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------- MEMBER ID CARD ----------------
+class MemberIdCard extends StatelessWidget {
+  final String name;
+  final String stateCode;
+  final String batch;
+  const MemberIdCard({super.key, required this.name, required this.stateCode, required this.batch});
+
+  @override
+  Widget build(BuildContext context) {
+    final String cardData = "DL4ALL-MEMBER|$name|$stateCode|$batch";
+    return Scaffold(
+      appBar: AppBar(title: const Text("My DL4ALL ID Card"), backgroundColor: Colors.green, foregroundColor: Colors.white, centerTitle: true),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade200)),
+              child: Column(
+                children: [
+                  const Text("DL4ALL - JALINGO", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green)),
+                  const Text("COMMUNITY DEVELOPMENT SERVICE", style: TextStyle(fontSize: 12)),
+                  const SizedBox(height: 12),
+                  QrImageView(data: cardData, size: 220),
+                  const SizedBox(height: 12),
+                  Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(stateCode, style: const TextStyle(fontSize: 16)),
+                  Text("Batch $batch", style: const TextStyle(fontSize: 14)),
+                  const SizedBox(height: 6),
+                  const Text("Bring this card to CDS - Leader can scan even if hotspot fails", textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text("SCREENSHOT THIS SCREEN & PRINT IT\nKeep printed card in your pocket for CDS day", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
       ),
