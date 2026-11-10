@@ -4,12 +4,15 @@ import 'dart:convert';
 import 'package:permission_handler/permission_handler.dart';
 
 class HotspotService {
-  static const String hotspotName = "DL4ALL-JALINGO";
-  static const String hotspotPassword = "dl4all123";
+  // PROFESSIONAL: No fixed hotspot. Set per meeting by Leader.
+  // Example: DL4ALL-8392 / 749201 - generated in main.dart
+  static String currentSsid = "";
+  static String currentPassword = "";
+  static String currentSessionCode = "";
   static const int port = 8080;
 
   // --- METHOD 4: QR IP - Saved from Wall QR scan ---
-  // Example Wall QR: DL4ALL|192.168.43.1:8080|DL4ALL-JALINGO|dl4all123
+  // Example Wall QR: DL4ALL|192.168.43.1:8080|DL4ALL-8392|749201
   static String? qrLeaderIp; // e.g. 192.168.43.1
   static int qrLeaderPort = 8080;
   static String? qrHotspotName;
@@ -28,7 +31,7 @@ class HotspotService {
         if (ipParts.length > 1) qrLeaderPort = int.tryParse(ipParts[1]) ?? 8080;
         qrHotspotName = parts[2];
         qrHotspotPassword = parts[3];
-        print('DL4ALL QR Leader IP Saved: $qrLeaderIp:$qrLeaderPort');
+        print('DL4ALL QR Leader IP Saved: $qrLeaderIp:$qrLeaderPort | Hotspot: $qrHotspotName');
       }
     } catch (e) {
       print('QR Parse Error: $e');
@@ -60,13 +63,24 @@ class HotspotService {
     return true;
   }
 
-  // --- LEADER ---
-  static Future<String> startAsLeader() async {
+  // --- LEADER - PROFESSIONAL ---
+  // ssid + password are auto-generated in main.dart per meeting
+  // e.g. ssid = DL4ALL-8392, password = 749201
+  static Future<String> startAsLeader({required String ssid, required String password}) async {
     try {
       await askPermissions();
+      // Save current session
+      currentSsid = ssid;
+      currentPassword = password;
+      // Extract code: DL4ALL-8392 -> 8392
+      if (ssid.contains("-")) {
+        currentSessionCode = ssid.split("-").last;
+      } else {
+        currentSessionCode = ssid;
+      }
       await startLeaderServer();
       isLeaderRunning = true;
-      return "SUCCESS! Now do this manually:\n1. Go to Settings > Hotspot\n2. Turn ON Hotspot\n3. Name: DL4ALL-JALINGO\n4. Password: dl4all123\n\nServer is ACTIVE - members can now join.\n\nGo to WALL QR tab, screenshot it, print & paste on wall.";
+      return "SUCCESS! Session $currentSessionCode Started.\n\n1. Go to Settings > Hotspot\n2. Turn ON Hotspot\n3. Name: $ssid\n4. Password: $password\n\nServer is ACTIVE - members can now join.\n\nGo to WALL QR tab, screenshot it, print & paste on wall.";
     } catch (e) {
       print('DEBUG LEADER ERROR: $e');
       return "Could not start server. Please try again.";
@@ -77,7 +91,7 @@ class HotspotService {
     try {
       await _server?.close();
       _server = await ServerSocket.bind(InternetAddress.anyIPv4, port);
-      print("DL4ALL Server Started on port $port");
+      print("DL4ALL Server Started on port $port | Hotspot: $currentSsid");
       _server!.listen((Socket client) {
         List<int> buffer = [];
         client.listen((data) {
@@ -124,6 +138,9 @@ class HotspotService {
       await _server?.close();
       _server = null;
       isLeaderRunning = false;
+      currentSsid = "";
+      currentPassword = "";
+      currentSessionCode = "";
     } catch (_) {}
   }
 
@@ -193,7 +210,10 @@ class HotspotService {
       throw Exception("All IPs failed");
     } catch (e) {
       print('DEBUG MEMBER ERROR: $e');
-      return "Not connected to Leader Hotspot.\n1. Tap SCAN WALL QR and scan Wall QR\n2. Turn ON WiFi\n3. Connect to DL4ALL-JALINGO\n4. Password: dl4all123\n5. Turn OFF Mobile Data\n6. Tap MARK again";
+      // PROFESSIONAL: Use scanned hotspot from QR, not fixed name
+      final hsName = qrHotspotName ?? "Leader Hotspot";
+      final hsPass = qrHotspotPassword ?? "Check Wall QR";
+      return "Not connected to Leader Hotspot.\n1. Tap SCAN WALL QR and scan Wall QR\n2. Turn ON WiFi\n3. Connect to $hsName\n4. Password: $hsPass\n5. Turn OFF Mobile Data\n6. Tap MARK again";
     }
   }
 }
