@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
@@ -556,7 +557,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text("Start New Session?"),
-        content: Text("This will generate a new Meeting Code."),
+        content: const Text("This will generate a new Meeting Code."),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("CANCEL")),
           ElevatedButton(
@@ -670,6 +671,8 @@ class _LeaderScreenState extends State<LeaderScreen> {
     try {
       var excel = Excel.createExcel();
       Sheet sheet = excel['DL4ALL Attendance'];
+      excel.setDefaultSheet('DL4ALL Attendance');
+
       sheet.appendRow([
         TextCellValue('S/N'),
         TextCellValue('Full Name'),
@@ -678,10 +681,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
         TextCellValue('Date'),
         TextCellValue('Time Marked'),
       ]);
+
       for (int col = 0; col < 6; col++) {
         var cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: 0));
         cell.cellStyle = CellStyle(bold: true, backgroundColorHex: ExcelColor.green, fontColorHex: ExcelColor.white);
       }
+
       int sn = 1;
       for (var batch in batchOrder) {
         final group = attendanceList.where((e) => e.batch == batch).toList();
@@ -696,15 +701,22 @@ class _LeaderScreenState extends State<LeaderScreen> {
           ]);
         }
       }
+
       sheet.setColumnWidth(0, 8);
       sheet.setColumnWidth(1, 30);
       sheet.setColumnWidth(2, 18);
       sheet.setColumnWidth(3, 10);
       sheet.setColumnWidth(4, 15);
       sheet.setColumnWidth(5, 15);
+
+      final fileBytes = excel.save();
+      if (fileBytes == null) {
+        showMsg("Export failed");
+        return;
+      }
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/DL4ALL_Attendance_${getTodayDate().replaceAll('/', '-')}.xlsx');
-      await file.writeAsBytes(excel.save()!);
+      await file.writeAsBytes(fileBytes);
       await Share.shareXFiles([XFile(file.path)], text: 'DL4ALL Jalingo Attendance - ${getTodayDate()}', subject: 'DL4ALL Attendance');
       showMsg("Excel Ready");
     } catch (e) {
@@ -737,6 +749,88 @@ class _LeaderScreenState extends State<LeaderScreen> {
       searchController.clear();
     });
     showMsg("List cleared");
+  }
+
+  void _showFullRosterModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.9,
+          maxChildSize: 0.95,
+          minChildSize: 0.5,
+          builder: (context, scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Full Roster (${attendanceList.length} Present)",
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  Expanded(
+                    child: ListView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.only(bottom: 24),
+                      itemCount: attendanceList.length,
+                      itemBuilder: (context, index) {
+                        final item = attendanceList[index];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          child: ListTile(
+                            dense: true,
+                            leading: CircleAvatar(
+                              radius: 14,
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                              child: Text(
+                                "${index + 1}",
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            title: Text(
+                              item.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            subtitle: Text("${item.code} • Batch ${item.batch}"),
+                            trailing: Text(
+                              item.time,
+                              style: const TextStyle(color: Colors.grey, fontSize: 12),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _saveWallQrToGallery() async {
@@ -961,14 +1055,32 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ),
               const SizedBox(height: 8),
             ],
-            SizedBox(
-              width: double.infinity, height: 48,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.table_chart),
-                label: const Text("EXPORT TO EXCEL", style: TextStyle(fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade800, foregroundColor: Colors.white),
-                onPressed: exportToExcel,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.table_chart, size: 18),
+                      label: const FittedBox(child: Text("EXPORT EXCEL", style: TextStyle(fontWeight: FontWeight.bold))),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade800, foregroundColor: Colors.white),
+                      onPressed: exportToExcel,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.format_list_bulleted, size: 18),
+                      label: const FittedBox(child: Text("VIEW ROSTER", style: TextStyle(fontWeight: FontWeight.bold))),
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green, width: 1.5)),
+                      onPressed: () => _showFullRosterModal(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             Text("DATE: ${getTodayDate()}  |  PRESENT: ${attendanceList.length}", style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.green)),
@@ -988,8 +1100,8 @@ class _LeaderScreenState extends State<LeaderScreen> {
             ),
             const SizedBox(height: 8),
             const Divider(),
-            Expanded(child: _buildLiveList()),
-            const SizedBox(height: 8),
+            _buildLiveList(),
+            const SizedBox(height: 4),
             const Center(child: Text("© 2026 DL4ALL - Jalingo", textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold))),
           ],
         ),
@@ -1012,19 +1124,25 @@ class _LeaderScreenState extends State<LeaderScreen> {
   Widget _buildLiveList() {
     final list = _filteredList;
     if (attendanceList.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.groups_outlined, size: 64, color: Colors.grey.shade300),
-            const SizedBox(height: 12),
-            const Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
+      return const Expanded(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
+              SizedBox(height: 12),
+              Text("No one has marked yet.", style: TextStyle(color: Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
         ),
       );
     }
     if (list.isEmpty) {
-      return const Center(child: Text("No match found", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)));
+      return const Expanded(
+        child: Center(
+          child: Text("No match found", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+        ),
+      );
     }
     List<Widget> widgets = [];
     for (var batch in batchOrder) {
@@ -1055,7 +1173,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
         );
       }
     }
-    return ListView(children: widgets);
+    return Expanded(
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 90, top: 4),
+        children: widgets,
+      ),
+    );
   }
 
   Widget _buildWallQr() {
@@ -1201,6 +1324,12 @@ class _MemberScreenState extends State<MemberScreen> {
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
 
+  bool _validateStateCode(String stateCode) {
+    final code = stateCode.trim().toUpperCase();
+    final RegExp nyscPattern = RegExp(r'^TR\/(25|26)[ABC]\/\d{3,4}$');
+    return nyscPattern.hasMatch(code);
+  }
+
   void _processWallQrCode(String code) {
     if (!code.startsWith("DL4ALL|")) {
       showMsg("Not a valid DL4ALL QR", true);
@@ -1258,6 +1387,10 @@ class _MemberScreenState extends State<MemberScreen> {
     }
     if (stateCode.isEmpty) {
       showMsg("Enter State Code", true);
+      return;
+    }
+    if (!_validateStateCode(stateCode)) {
+      showMsg("Invalid State Code! Must be 2025/2026 format (e.g. TR/25A/1234 or TR/26B/1651)", true);
       return;
     }
     if (selectedBatch == null) {
@@ -1320,8 +1453,6 @@ class _MemberScreenState extends State<MemberScreen> {
           children: [
             const Text("DL4ALL Jalingo", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
-            
-            // DUAL-OPTION FOR MEMBER: SCAN OR TYPE
             Row(
               children: [
                 Expanded(
@@ -1349,7 +1480,6 @@ class _MemberScreenState extends State<MemberScreen> {
                 ),
               ],
             ),
-            
             if (showScanner) ...[
               const SizedBox(height: 12),
               SizedBox(
@@ -1357,7 +1487,6 @@ class _MemberScreenState extends State<MemberScreen> {
                 child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onWallQrScan)),
               ),
             ],
-            
             const SizedBox(height: 16),
             Row(
               children: [
@@ -1370,7 +1499,6 @@ class _MemberScreenState extends State<MemberScreen> {
               ],
             ),
             const SizedBox(height: 16),
-
             TextField(
               controller: meetingCodeController,
               keyboardType: TextInputType.number,
@@ -1382,10 +1510,9 @@ class _MemberScreenState extends State<MemberScreen> {
               ),
             ),
             const SizedBox(height: 14),
-
             TextField(controller: nameController, decoration: const InputDecoration(labelText: "Full Name", border: OutlineInputBorder(), prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 14),
-            TextField(controller: codeController, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: "State Code e.g TR/25A/1234", border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge))),
+            TextField(controller: codeController, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: "State Code e.g TR/26B/1651", border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge))),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               value: selectedBatch,
@@ -1394,7 +1521,6 @@ class _MemberScreenState extends State<MemberScreen> {
               onChanged: (v) => setState(() => selectedBatch = v),
             ),
             const SizedBox(height: 24),
-
             SizedBox(
               width: double.infinity, height: 56,
               child: ElevatedButton(
@@ -1406,7 +1532,6 @@ class _MemberScreenState extends State<MemberScreen> {
               ),
             ),
             const SizedBox(height: 16),
-
             SizedBox(
               width: double.infinity, height: 50,
               child: OutlinedButton.icon(
@@ -1416,6 +1541,10 @@ class _MemberScreenState extends State<MemberScreen> {
                 onPressed: () {
                   if (nameController.text.trim().isEmpty || codeController.text.trim().isEmpty || selectedBatch == null) {
                     showMsg("Enter Name + State Code + Batch first", true);
+                    return;
+                  }
+                  if (!_validateStateCode(codeController.text.trim())) {
+                    showMsg("Invalid State Code format", true);
                     return;
                   }
                   Navigator.push(context, MaterialPageRoute(builder: (_) => MemberIdCard(name: nameController.text.trim().toUpperCase(), stateCode: codeController.text.trim().toUpperCase(), batch: selectedBatch!)));
