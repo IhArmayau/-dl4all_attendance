@@ -1,7 +1,7 @@
 name: dl4all_attendance
 description: "DL4ALL Jalingo Attendance App"
 publish_to: 'none'
-version: 1.0.0+8
+version: 1.0.0+9
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -17,9 +17,10 @@ dependencies:
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.0.0
   gal: ^2.3.1
-  wifi_iot: ^0.3.19
   image_picker: ^1.1.2
   excel: ^4.0.6
+  firebase_core: ^3.8.0
+  cloud_firestore: ^5.5.0
 
 dev_dependencies:
   flutter_test:
