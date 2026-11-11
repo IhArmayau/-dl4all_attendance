@@ -24,8 +24,6 @@ void main() async {
 }
 
 const String developerPhone = '08065395103';
-const String leaderUsername = "DL4ALL";
-const String leaderPassword = "JALINGO2026";
 const String appLogo = 'assets/icon/dl4all_logo.jpeg';
 
 class AttendanceRecord {
@@ -342,23 +340,58 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
   bool showPassword = false;
 
   void login() async {
-    if (userController.text.trim().isEmpty || passController.text.trim().isEmpty) {
+    final username = userController.text.trim().toUpperCase();
+    final password = passController.text.trim();
+
+    if (username.isEmpty || password.isEmpty) {
       setState(() => status = "Enter Username and Password");
       return;
     }
     setState(() { isLoading = true; status = ""; });
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (userController.text.trim().toUpperCase() == leaderUsername &&
-        passController.text.trim() == leaderPassword) {
+
+    try {
+      final docSnap = await FirebaseFirestore.instance
+          .collection('app_config')
+          .doc('leader_auth')
+          .get();
+
+      if (docSnap.exists) {
+        String expectedUsername = docSnap.data()?['username'] ?? "DL4ALL";
+        String expectedPassword = docSnap.data()?['password'] ?? "";
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('cached_leader_user', expectedUsername);
+        await prefs.setString('cached_leader_pass', expectedPassword);
+
+        if (username == expectedUsername && password == expectedPassword) {
+          if (!mounted) return;
+          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LeaderScreen()));
+        } else {
+          setState(() {
+            isLoading = false;
+            status = "Wrong Username or Password";
+          });
+        }
+      } else {
+        await _verifyWithLocalCache(username, password);
+      }
+    } catch (e) {
+      await _verifyWithLocalCache(username, password);
+    }
+  }
+
+  Future<void> _verifyWithLocalCache(String username, String password) async {
+    final prefs = await SharedPreferences.getInstance();
+    String expectedUsername = prefs.getString('cached_leader_user') ?? "DL4ALL";
+    String expectedPassword = prefs.getString('cached_leader_pass') ?? "JALINGO2026";
+
+    if (username == expectedUsername && password == expectedPassword) {
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LeaderScreen()));
     } else {
       setState(() {
         isLoading = false;
-        status = "Wrong Username or Password";
-      });
-      Future.delayed(const Duration(seconds: 3), () {
-        if (mounted) setState(() => status = "");
+        status = "Wrong Username or Password (Offline mode)";
       });
     }
   }
@@ -513,7 +546,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     _attendanceSubscription = FirebaseFirestore.instance
         .collection('attendance_records')
         .where('date', isEqualTo: getTodayDate())
-        .where('meetingCode', isEqualTo: code)
         .snapshots()
         .listen((snapshot) {
       final records = snapshot.docs.map((doc) => AttendanceRecord.fromMap(doc.data())).toList();
@@ -600,7 +632,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     final time = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
     final date = getTodayDate();
     
-    final docId = "${date.replaceAll('/', '-')}_$memberCode";
+    final docId = "${date.replaceAll('/', '-')}_${memberCode.replaceAll('/', '-')}";
     final docRef = FirebaseFirestore.instance.collection('attendance_records').doc(docId);
     
     final docSnap = await docRef.get();
@@ -833,6 +865,61 @@ class _LeaderScreenState extends State<LeaderScreen> {
     );
   }
 
+  void _showChangePasswordDialog(BuildContext context) {
+    final newPassController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Change Leader Password"),
+        content: TextField(
+          controller: newPassController,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: "New Password",
+            border: OutlineInputBorder(),
+            hintText: "Enter at least 6 characters",
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("CANCEL"),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final newPass = newPassController.text.trim();
+              if (newPass.length < 6) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Password must be at least 6 characters")),
+                );
+                return;
+              }
+
+              try {
+                await FirebaseFirestore.instance.collection('app_config').doc('leader_auth').set({
+                  'username': 'DL4ALL',
+                  'password': newPass,
+                  'updatedAt': FieldValue.serverTimestamp(),
+                }, SetOptions(merge: true));
+
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('cached_leader_pass', newPass);
+
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                showMsg("Password updated successfully!");
+              } catch (e) {
+                showMsg("Failed to update password. Check connection.");
+              }
+            },
+            child: const Text("SAVE"),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _saveWallQrToGallery() async {
     if (wallQrData.isEmpty) return;
     setState(() { isSavingWallQr = true; });
@@ -1055,6 +1142,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
               ),
               const SizedBox(height: 8),
             ],
+            SizedBox(
+              width: double.infinity, height: 44,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.lock_reset, size: 18),
+                label: const Text("CHANGE LEADER PASSWORD", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
+                onPressed: () => _showChangePasswordDialog(context),
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -1382,37 +1479,37 @@ class _MemberScreenState extends State<MemberScreen> {
     final meetingCode = meetingCodeController.text.trim();
 
     if (name.isEmpty) {
-      showMsg("Enter Full Name", true);
+      showMsg("Please enter your Full Name", true);
       return;
     }
     if (stateCode.isEmpty) {
-      showMsg("Enter State Code", true);
+      showMsg("Please enter your State Code", true);
       return;
     }
     if (!_validateStateCode(stateCode)) {
-      showMsg("Invalid State Code! Must be 2025/2026 format (e.g. TR/25A/1234 or TR/26B/1651)", true);
+      showMsg("Invalid format! Use format: TR/26B/1651", true);
       return;
     }
     if (selectedBatch == null) {
-      showMsg("Select Batch", true);
+      showMsg("Please select your Batch", true);
       return;
     }
     if (meetingCode.isEmpty) {
-      showMsg("Scan Wall QR OR Type Meeting Code", true);
+      showMsg("Scan Wall QR or type the Meeting Code", true);
       return;
     }
 
-    setState(() { isLoading = true; status = "Marking attendance over internet..."; isError = false; });
+    setState(() { isLoading = true; status = "Submitting attendance..."; isError = false; });
 
     final today = _todayKey();
-    final docId = "${today.replaceAll('/', '-')}_$stateCode";
+    final docId = "${today.replaceAll('/', '-')}_${stateCode.replaceAll('/', '-')}";
     final docRef = FirebaseFirestore.instance.collection('attendance_records').doc(docId);
 
     try {
       final docSnap = await docRef.get();
       if (docSnap.exists) {
         setState(() => isLoading = false);
-        showMsg("You have already marked attendance today", true);
+        showMsg("Attendance already marked for today.", true);
         return;
       }
 
@@ -1436,10 +1533,10 @@ class _MemberScreenState extends State<MemberScreen> {
       await prefs.setString('marked_name', name.toUpperCase());
 
       setState(() => isLoading = false);
-      showMsg("Attendance Marked Successfully! - Batch $selectedBatch", false);
+      showMsg("Attendance marked successfully! - Batch $selectedBatch", false);
     } catch (e) {
       setState(() => isLoading = false);
-      showMsg("Error connecting to server. Check your internet data", true);
+      showMsg("Connection error. Please check your internet connection.", true);
     }
   }
 
@@ -1540,11 +1637,11 @@ class _MemberScreenState extends State<MemberScreen> {
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
                 onPressed: () {
                   if (nameController.text.trim().isEmpty || codeController.text.trim().isEmpty || selectedBatch == null) {
-                    showMsg("Enter Name + State Code + Batch first", true);
+                    showMsg("Please enter Name, State Code, and Batch first.", true);
                     return;
                   }
                   if (!_validateStateCode(codeController.text.trim())) {
-                    showMsg("Invalid State Code format", true);
+                    showMsg("Please check your State Code format.", true);
                     return;
                   }
                   Navigator.push(context, MaterialPageRoute(builder: (_) => MemberIdCard(name: nameController.text.trim().toUpperCase(), stateCode: codeController.text.trim().toUpperCase(), batch: selectedBatch!)));
@@ -1553,7 +1650,35 @@ class _MemberScreenState extends State<MemberScreen> {
             ),
             const SizedBox(height: 20),
             if (status.isNotEmpty)
-              Text(status, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, color: isError ? Colors.red : Colors.green)),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isError ? Colors.amber.shade50 : Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: isError ? Colors.amber.shade300 : Colors.green.shade300),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isError ? Icons.info_outline : Icons.check_circle_outline,
+                      color: isError ? Colors.amber.shade800 : Colors.green.shade700,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        status,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: isError ? Colors.amber.shade900 : Colors.green.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 30),
             const Divider(),
             const SizedBox(height: 8),
