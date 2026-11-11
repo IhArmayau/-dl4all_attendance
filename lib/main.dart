@@ -144,14 +144,12 @@ class HomeScreen extends StatelessWidget {
 // ---------------- ABOUT ----------------
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
-
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 0.5)),
     );
   }
-
   Widget _personCard({required String role, required String name, bool highlight = false}) {
     return Container(
       width: double.infinity,
@@ -172,7 +170,6 @@ class AboutScreen extends StatelessWidget {
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -305,14 +302,12 @@ class LeaderLoginScreen extends StatefulWidget {
   @override
   State<LeaderLoginScreen> createState() => _LeaderLoginScreenState();
 }
-
 class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
   final userController = TextEditingController();
   final passController = TextEditingController();
   String status = "";
   bool isLoading = false;
   bool showPassword = false;
-
   void login() async {
     if (userController.text.trim().isEmpty || passController.text.trim().isEmpty) {
       setState(() => status = "Enter Username and Password");
@@ -334,14 +329,12 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
       });
     }
   }
-
   @override
   void dispose() {
     userController.dispose();
     passController.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -402,7 +395,6 @@ class LeaderScreen extends StatefulWidget {
   @override
   State<LeaderScreen> createState() => _LeaderScreenState();
 }
-
 class _LeaderScreenState extends State<LeaderScreen> {
   String status = "";
   int tabIndex = 0;
@@ -422,7 +414,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
   String searchQuery = "";
   final searchController = TextEditingController();
   final List<String> batchOrder = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-
   void showMsg(String msg) {
     _statusTimer?.cancel();
     setState(() => status = msg);
@@ -431,14 +422,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
       setState(() => status = "");
     });
   }
-
   @override
   void dispose() {
     _statusTimer?.cancel();
     searchController.dispose();
     super.dispose();
   }
-
   @override
   void initState() {
     super.initState();
@@ -456,12 +445,10 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("$name marked");
     };
   }
-
   String getTodayDate() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
-
   Future<void> _saveSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('dl4all_session_date', getTodayDate());
@@ -469,7 +456,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     await prefs.setString('dl4all_session_ssid', sessionSsid);
     await prefs.setString('dl4all_session_pass', sessionPassword);
   }
-
   Future<void> _clearSavedSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('dl4all_session_date');
@@ -477,7 +463,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     await prefs.remove('dl4all_session_ssid');
     await prefs.remove('dl4all_session_pass');
   }
-
   Future<void> _loadSavedSession() async {
     final prefs = await SharedPreferences.getInstance();
     final String? savedDate = prefs.getString('dl4all_session_date');
@@ -496,7 +481,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       }
     }
   }
-
   Future<String> _detectLeaderIp() async {
     try {
       for (var interface in await NetworkInterface.list()) {
@@ -510,7 +494,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     } catch (_) {}
     return "192.168.43.1";
   }
-
   void _generateSession() {
     final rnd = Random();
     final code = (1000 + rnd.nextInt(9000)).toString();
@@ -519,7 +502,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     sessionSsid = "DL4ALL-$code";
     sessionPassword = pass;
   }
-
   void start() async {
     final prefs = await SharedPreferences.getInstance();
     final String? savedDate = prefs.getString('dl4all_session_date');
@@ -544,7 +526,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       tabIndex = 1;
     });
   }
-
   void startNewSession() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -570,7 +551,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       tabIndex = 1;
     });
   }
-
   void onBackupScan(BarcodeCapture capture) {
     if (_backupScanLocked) return;
     final String? code = capture.barcodes.first.rawValue;
@@ -622,7 +602,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       _lastScannedCode = "";
     });
   }
-
   void copyList() {
     if (attendanceList.isEmpty) {
       showMsg("No attendance yet");
@@ -641,7 +620,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     Clipboard.setData(ClipboardData(text: text));
     showMsg("Copied");
   }
-
   void exportToExcel() async {
     if (attendanceList.isEmpty) {
       showMsg("No attendance yet");
@@ -691,7 +669,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("Export failed");
     }
   }
-
   void clearList() {
     setState(() {
       attendanceList.clear();
@@ -700,7 +677,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     });
     showMsg("List cleared");
   }
-
   Future<void> _saveWallQrToGallery() async {
     if (wallQrData.isEmpty) return;
     setState(() { isSavingWallQr = true; });
@@ -730,7 +706,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("Save failed");
     }
   }
-
   Future<void> _shareWallQr() async {
     try {
       final RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -745,13 +720,11 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("Share failed");
     }
   }
-
   List<AttendanceRecord> get _filteredList {
     if (searchQuery.trim().isEmpty) return attendanceList;
     final q = searchQuery.trim().toLowerCase();
     return attendanceList.where((e) => e.name.toLowerCase().contains(q) || e.code.toLowerCase().contains(q)).toList();
   }
-
   @override
   Widget build(BuildContext context) {
     if (tabIndex == 1) {
@@ -966,7 +939,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       ),
     );
   }
-
   Widget _tabButton(int index, String label) {
     final bool active = tabIndex == index;
     return SizedBox(
@@ -978,7 +950,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       ),
     );
   }
-
   Widget _buildLiveList() {
     final list = _filteredList;
     if (attendanceList.isEmpty) {
@@ -1054,7 +1025,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     }
     return ListView(children: widgets);
   }
-
   Widget _buildWallQr() {
     if (wallQrData.isEmpty) {
       return Center(
@@ -1161,7 +1131,6 @@ class MemberScreen extends StatefulWidget {
   @override
   State<MemberScreen> createState() => _MemberScreenState();
 }
-
 class _MemberScreenState extends State<MemberScreen> {
   final nameController = TextEditingController();
   final codeController = TextEditingController();
@@ -1176,7 +1145,6 @@ class _MemberScreenState extends State<MemberScreen> {
   bool _wallScanLocked = false;
   Timer? _msgTimer;
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-
   void showMsg(String msg, bool error) {
     _msgTimer?.cancel();
     setState(() { status = msg; isError = error; });
@@ -1185,7 +1153,6 @@ class _MemberScreenState extends State<MemberScreen> {
       setState(() { status = ""; isError = false; });
     });
   }
-
   @override
   void dispose() {
     _msgTimer?.cancel();
@@ -1193,12 +1160,11 @@ class _MemberScreenState extends State<MemberScreen> {
     codeController.dispose();
     super.dispose();
   }
-
   String _todayKey() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
-
+  // FIXED: joinOnce false + 3 sec wait
   Future<void> _processWallQrCode(String code) async {
     if (!code.startsWith("DL4ALL|")) {
       showMsg("Not a DL4ALL QR", true);
@@ -1213,8 +1179,8 @@ class _MemberScreenState extends State<MemberScreen> {
       await WiFiForIoTPlugin.setEnabled(true);
       await Future.delayed(const Duration(seconds: 1));
       if (ssid.isNotEmpty) {
-        await WiFiForIoTPlugin.connect(ssid, password: password, security: NetworkSecurity.WPA, joinOnce: true);
-        await Future.delayed(const Duration(seconds: 2));
+        await WiFiForIoTPlugin.connect(ssid, password: password, security: NetworkSecurity.WPA, joinOnce: false);
+        await Future.delayed(const Duration(seconds: 3));
       }
     } catch (_) {}
     HotspotService.setLeaderFromQr(code);
@@ -1224,9 +1190,8 @@ class _MemberScreenState extends State<MemberScreen> {
       scannedSsid = ssid;
       scannedPassword = password;
     });
-    showMsg("QR Scanned", false);
+    showMsg("QR Scanned - Turn OFF Mobile Data, then MARK", false);
   }
-
   void onWallQrScan(BarcodeCapture capture) async {
     if (_wallScanLocked) return;
     final String? code = capture.barcodes.first.rawValue;
@@ -1235,7 +1200,6 @@ class _MemberScreenState extends State<MemberScreen> {
     await _processWallQrCode(code);
     Future.delayed(const Duration(seconds: 2), () => _wallScanLocked = false);
   }
-
   Future<void> _uploadQrFromGallery() async {
     try {
       final picker = ImagePicker();
@@ -1259,7 +1223,7 @@ class _MemberScreenState extends State<MemberScreen> {
       showMsg("Could not read QR", true);
     }
   }
-
+  // FIXED: Tries 3 times automatically
   void mark() async {
     if (nameController.text.trim().isEmpty) {
       showMsg("Enter Full Name", true);
@@ -1291,43 +1255,52 @@ class _MemberScreenState extends State<MemberScreen> {
       showMsg("$myCode already marked", true);
       return;
     }
-    setState(() { status = "Connecting..."; isError = false; });
-    try {
-      String result = await HotspotService.markAttendance(
-        nameController.text.trim(),
-        codeController.text.trim(),
-        selectedBatch!,
-      );
-      if (result.toLowerCase().contains('not connected') ||
-          result.toLowerCase().contains('unreachable') ||
-          result.toLowerCase().contains('failed')) {
-        showMsg("Not connected to Leader", true);
+    for (int attempt = 1; attempt <= 3; attempt++) {
+      setState(() { status = "Connecting... Trying $attempt / 3"; isError = false; });
+      try {
+        String result = await HotspotService.markAttendance(
+          nameController.text.trim(),
+          codeController.text.trim(),
+          selectedBatch!,
+        );
+        if (result.toLowerCase().contains('not connected') ||
+            result.toLowerCase().contains('unreachable') ||
+            result.toLowerCase().contains('failed')) {
+          if (attempt == 3) {
+            showMsg("Not connected to Leader - Turn OFF Mobile Data and try again", true);
+            return;
+          }
+          await Future.delayed(const Duration(seconds: 1));
+          continue;
+        }
+        final now = DateTime.now();
+        String nowTime = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
+        String todayDate = _todayKey();
+        final exists = attendanceList.any((e) => e.code == myCode);
+        if (exists) {
+          showMsg("$myCode already marked", true);
+          return;
+        }
+        attendanceList.add(AttendanceRecord(
+          nameController.text.trim().toUpperCase(),
+          myCode,
+          selectedBatch!,
+          nowTime,
+          todayDate,
+        ));
+        await prefs.setString('marked_date', today);
+        await prefs.setString('marked_code', myCode);
+        await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
+        showMsg("Attendance Marked - Batch $selectedBatch", false);
         return;
+      } catch (e) {
+        if (attempt == 3) {
+          showMsg("Not connected to Leader - Turn OFF Mobile Data", true);
+          return;
+        }
       }
-      final now = DateTime.now();
-      String nowTime = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
-      String todayDate = _todayKey();
-      final exists = attendanceList.any((e) => e.code == myCode);
-      if (exists) {
-        showMsg("$myCode already marked", true);
-        return;
-      }
-      attendanceList.add(AttendanceRecord(
-        nameController.text.trim().toUpperCase(),
-        myCode,
-        selectedBatch!,
-        nowTime,
-        todayDate,
-      ));
-      await prefs.setString('marked_date', today);
-      await prefs.setString('marked_code', myCode);
-      await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
-      showMsg("Attendance Marked - Batch $selectedBatch", false);
-    } catch (e) {
-      showMsg("Not connected to Leader", true);
     }
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1459,13 +1432,11 @@ class MemberIdCard extends StatefulWidget {
   @override
   State<MemberIdCard> createState() => _MemberIdCardState();
 }
-
 class _MemberIdCardState extends State<MemberIdCard> {
   final GlobalKey _cardKey = GlobalKey();
   String status = "";
   bool isSaving = false;
   Timer? _timer;
-
   void _showTemp(String msg) {
     _timer?.cancel();
     setState(() => status = msg);
@@ -1474,13 +1445,11 @@ class _MemberIdCardState extends State<MemberIdCard> {
       setState(() => status = "");
     });
   }
-
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
   }
-
   Future<File?> _captureCard() async {
     try {
       final RenderRepaintBoundary boundary = _cardKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -1496,7 +1465,6 @@ class _MemberIdCardState extends State<MemberIdCard> {
       return null;
     }
   }
-
   void _saveDirectToGallery() async {
     setState(() { isSaving = true; status = "Saving..."; });
     try {
@@ -1526,14 +1494,12 @@ class _MemberIdCardState extends State<MemberIdCard> {
       _showTemp("Save failed");
     }
   }
-
   void _shareCard() async {
     final file = await _captureCard();
     if (file == null) return;
     await Share.shareXFiles([XFile(file.path)], text: 'My DL4ALL ID Card - ${widget.name} | ${widget.stateCode} | Batch ${widget.batch}');
     _showTemp("Shared");
   }
-
   @override
   Widget build(BuildContext context) {
     final String cardData = "DL4ALL-MEMBER|${widget.name}|${widget.stateCode}|${widget.batch}";
