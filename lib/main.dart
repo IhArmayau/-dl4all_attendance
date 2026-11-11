@@ -1164,7 +1164,7 @@ class _MemberScreenState extends State<MemberScreen> {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
-  // FIXED: joinOnce false + 3 sec wait
+  // AUTO-CONNECT: No manual Settings needed. Just Scan QR.
   Future<void> _processWallQrCode(String code) async {
     if (!code.startsWith("DL4ALL|")) {
       showMsg("Not a DL4ALL QR", true);
@@ -1174,15 +1174,22 @@ class _MemberScreenState extends State<MemberScreen> {
     final String ipPart = parts.length > 1 ? parts[1] : "";
     final String ssid = parts.length > 2 ? parts[2] : "";
     final String password = parts.length > 3 ? parts[3] : "";
-    setState(() { status = "Connecting..."; isError = false; showScanner = false; });
-    try {
-      await WiFiForIoTPlugin.setEnabled(true);
-      await Future.delayed(const Duration(seconds: 1));
-      if (ssid.isNotEmpty) {
-        await WiFiForIoTPlugin.connect(ssid, password: password, security: NetworkSecurity.WPA, joinOnce: false);
-        await Future.delayed(const Duration(seconds: 3));
+    setState(() { status = "Connecting automatically..."; isError = false; showScanner = false; });
+    bool connected = false;
+    for (int i = 0; i < 2; i++) {
+      try {
+        await WiFiForIoTPlugin.setEnabled(true);
+        await Future.delayed(const Duration(seconds: 1));
+        if (ssid.isNotEmpty) {
+          await WiFiForIoTPlugin.connect(ssid, password: password, security: NetworkSecurity.WPA, joinOnce: false);
+          await Future.delayed(const Duration(seconds: 3));
+          connected = true;
+          break;
+        }
+      } catch (_) {
+        await Future.delayed(const Duration(seconds: 1));
       }
-    } catch (_) {}
+    }
     HotspotService.setLeaderFromQr(code);
     setState(() {
       scannedLeaderInfo = code;
@@ -1190,7 +1197,11 @@ class _MemberScreenState extends State<MemberScreen> {
       scannedSsid = ssid;
       scannedPassword = password;
     });
-    showMsg("QR Scanned - Turn OFF Mobile Data, then MARK", false);
+    if (connected) {
+      showMsg("Connected Automatically - Turn OFF Mobile Data, then MARK", false);
+    } else {
+      showMsg("QR Scanned - Turn OFF Mobile Data, then MARK", false);
+    }
   }
   void onWallQrScan(BarcodeCapture capture) async {
     if (_wallScanLocked) return;
@@ -1223,7 +1234,7 @@ class _MemberScreenState extends State<MemberScreen> {
       showMsg("Could not read QR", true);
     }
   }
-  // FIXED: Tries 3 times automatically
+  // Tries 3 times automatically
   void mark() async {
     if (nameController.text.trim().isEmpty) {
       showMsg("Enter Full Name", true);
