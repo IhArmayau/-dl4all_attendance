@@ -232,6 +232,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 16),
             _sectionTitle("NYSC LEADERSHIP (TARABA STATE)"),
             _personCard(role: "NYSC State Coordinator", name: "Mr. Ella Aji Williams"),
+            _personCard(role: "Zonal Inspector", name: "Mr. Yakubu Bitrus"),
             _personCard(role: "LGI - Jalingo", name: "Mr. Lafal Clement"),
             _personCard(role: "DL4ALL Schedule Officer", name: "Mr. Eze Ikechukwu"),
             const SizedBox(height: 12),
@@ -627,7 +628,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("No attendance yet");
       return;
     }
-    // Copy grouped by batch
     String text = "DL4ALL JALINGO ATTENDANCE - ${getTodayDate()}\n\n";
     for (var batch in batchOrder) {
       final group = attendanceList.where((e) => e.batch == batch).toList();
@@ -662,7 +662,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
         var cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: 0));
         cell.cellStyle = CellStyle(bold: true, backgroundColorHex: ExcelColor.green, fontColorHex: ExcelColor.white);
       }
-      // Export grouped by batch A1 -> C2
       int sn = 1;
       for (var batch in batchOrder) {
         final group = attendanceList.where((e) => e.batch == batch).toList();
@@ -997,7 +996,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
     if (list.isEmpty) {
       return const Center(child: Text("No match found", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)));
     }
-    // Group by batch in order A1 -> C2
     List<Widget> widgets = [];
     for (var batch in batchOrder) {
       final group = list.where((e) => e.batch == batch).toList();
@@ -1027,7 +1025,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
         );
       }
     }
-    // Any batch not in batchOrder (just in case)
     final others = list.where((e) => !batchOrder.contains(e.batch)).toList();
     if (others.isNotEmpty) {
       widgets.add(
