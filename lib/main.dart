@@ -1499,9 +1499,20 @@ class _MemberScreenState extends State<MemberScreen> {
       return;
     }
 
+    // --- DEVICE LOCK CHECK ---
+    final prefs = await SharedPreferences.getInstance();
+    final today = _todayKey();
+    final lastMarkedDate = prefs.getString('device_marked_date') ?? "";
+    final lastMarkedCode = prefs.getString('device_marked_code') ?? "";
+
+    if (lastMarkedDate == today) {
+      showMsg("This phone already submitted attendance today for ($lastMarkedCode). Only one attendance per device is allowed.", true);
+      return;
+    }
+    // -------------------------
+
     setState(() { isLoading = true; status = "Submitting attendance..."; isError = false; });
 
-    final today = _todayKey();
     final docId = "${today.replaceAll('/', '-')}_${stateCode.replaceAll('/', '-')}";
     final docRef = FirebaseFirestore.instance.collection('attendance_records').doc(docId);
 
@@ -1527,10 +1538,9 @@ class _MemberScreenState extends State<MemberScreen> {
 
       await docRef.set(record.toMap());
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('marked_date', today);
-      await prefs.setString('marked_code', stateCode);
-      await prefs.setString('marked_name', name.toUpperCase());
+      // Save device lock so this phone can't submit again today
+      await prefs.setString('device_marked_date', today);
+      await prefs.setString('device_marked_code', stateCode);
 
       setState(() => isLoading = false);
       showMsg("Attendance marked successfully! - Batch $selectedBatch", false);
