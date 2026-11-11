@@ -1,6 +1,4 @@
 import 'dart:io';
-import 'dart:convert';
-import 'dart:math';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'dart:async';
@@ -13,13 +11,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:gal/gal.dart';
-import 'package:wifi_iot/wifi_iot.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:excel/excel.dart' hide Border;
-import 'hotspot_service.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const DL4AllApp());
 }
 
@@ -34,10 +33,40 @@ class AttendanceRecord {
   final String batch;
   final String time;
   final String date;
-  AttendanceRecord(this.name, this.code, this.batch, this.time, this.date);
-}
+  final String meetingCode;
 
-List<AttendanceRecord> attendanceList = [];
+  AttendanceRecord({
+    required this.name,
+    required this.code,
+    required this.batch,
+    required this.time,
+    required this.date,
+    required this.meetingCode,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'code': code,
+      'batch': batch,
+      'time': time,
+      'date': date,
+      'meetingCode': meetingCode,
+      'timestamp': FieldValue.serverTimestamp(),
+    };
+  }
+
+  factory AttendanceRecord.fromMap(Map<String, dynamic> map) {
+    return AttendanceRecord(
+      name: map['name'] ?? '',
+      code: map['code'] ?? '',
+      batch: map['batch'] ?? '',
+      time: map['time'] ?? '',
+      date: map['date'] ?? '',
+      meetingCode: map['meetingCode'] ?? '',
+    );
+  }
+}
 
 class DL4AllApp extends StatelessWidget {
   const DL4AllApp({super.key});
@@ -50,7 +79,9 @@ class DL4AllApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
         useMaterial3: true,
         elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
+          style: ElevatedButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          ),
         ),
       ),
       home: const HomeScreen(),
@@ -286,7 +317,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 12),
-            const Center(child: Text("Version 1.0.0+8", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12))),
+            const Center(child: Text("Version 1.0.0+9", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12))),
             const SizedBox(height: 8),
             const Center(child: Text("© 2026 DL4ALL - Jalingo | Real Impact, Not Just Numbers", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 11))),
           ],
@@ -308,6 +339,7 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
   String status = "";
   bool isLoading = false;
   bool showPassword = false;
+
   void login() async {
     if (userController.text.trim().isEmpty || passController.text.trim().isEmpty) {
       setState(() => status = "Enter Username and Password");
@@ -329,12 +361,14 @@ class _LeaderLoginScreenState extends State<LeaderLoginScreen> {
       });
     }
   }
+
   @override
   void dispose() {
     userController.dispose();
     passController.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -399,8 +433,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
   String status = "";
   int tabIndex = 0;
   String sessionCode = "";
-  String sessionSsid = "";
-  String sessionPassword = "";
   String wallQrData = "";
   bool _backupScanLocked = false;
   String _lastScannedCode = "";
@@ -414,6 +446,9 @@ class _LeaderScreenState extends State<LeaderScreen> {
   String searchQuery = "";
   final searchController = TextEditingController();
   final List<String> batchOrder = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  List<AttendanceRecord> attendanceList = [];
+  StreamSubscription? _attendanceSubscription;
+
   void showMsg(String msg) {
     _statusTimer?.cancel();
     setState(() => status = msg);
@@ -422,136 +457,130 @@ class _LeaderScreenState extends State<LeaderScreen> {
       setState(() => status = "");
     });
   }
-  @override
-  void dispose() {
-    _statusTimer?.cancel();
-    searchController.dispose();
-    super.dispose();
-  }
+
   @override
   void initState() {
     super.initState();
     _loadSavedSession();
-    HotspotService.onAttendanceReceived = (name, code, batch, time, date) {
-      if (!mounted) return;
-      final exists = attendanceList.any((e) => e.code == code.toUpperCase());
-      if (exists) {
-        showMsg("$code already marked");
-        return;
-      }
-      setState(() {
-        attendanceList.add(AttendanceRecord(name, code, batch, time, date));
-      });
-      showMsg("$name marked");
-    };
   }
+
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    _attendanceSubscription?.cancel();
+    searchController.dispose();
+    super.dispose();
+  }
+
   String getTodayDate() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
+
   Future<void> _saveSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('dl4all_session_date', getTodayDate());
     await prefs.setString('dl4all_session_code', sessionCode);
-    await prefs.setString('dl4all_session_ssid', sessionSsid);
-    await prefs.setString('dl4all_session_pass', sessionPassword);
   }
+
   Future<void> _clearSavedSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('dl4all_session_date');
     await prefs.remove('dl4all_session_code');
-    await prefs.remove('dl4all_session_ssid');
-    await prefs.remove('dl4all_session_pass');
   }
+
   Future<void> _loadSavedSession() async {
     final prefs = await SharedPreferences.getInstance();
     final String? savedDate = prefs.getString('dl4all_session_date');
     final String? savedCode = prefs.getString('dl4all_session_code');
-    final String? savedSsid = prefs.getString('dl4all_session_ssid');
-    final String? savedPass = prefs.getString('dl4all_session_pass');
-    if (savedDate == getTodayDate() && savedCode != null && savedCode.isNotEmpty && savedSsid != null && savedPass != null) {
+    if (savedDate == getTodayDate() && savedCode != null && savedCode.isNotEmpty) {
       if (!mounted) return;
       setState(() {
         savedSessionCode = savedCode;
         hasSavedSession = true;
       });
+      _listenToLiveAttendance(savedCode);
     } else {
       if (savedDate != null && savedDate != getTodayDate()) {
         await _clearSavedSession();
       }
     }
   }
-  Future<String> _detectLeaderIp() async {
-    try {
-      for (var interface in await NetworkInterface.list()) {
-        for (var addr in interface.addresses) {
-          if (addr.type == InternetAddressType.IPv4 && !addr.isLoopback && addr.address.startsWith("192.168.")) {
-            final parts = addr.address.split('.');
-            if (parts.length == 4) return "${parts[0]}.${parts[1]}.${parts[2]}.1";
-          }
-        }
+
+  void _listenToLiveAttendance(String code) {
+    _attendanceSubscription?.cancel();
+    _attendanceSubscription = FirebaseFirestore.instance
+        .collection('attendance_records')
+        .where('date', isEqualTo: getTodayDate())
+        .where('meetingCode', isEqualTo: code)
+        .snapshots()
+        .listen((snapshot) {
+      final records = snapshot.docs.map((doc) => AttendanceRecord.fromMap(doc.data())).toList();
+      if (mounted) {
+        setState(() {
+          attendanceList = records;
+        });
       }
-    } catch (_) {}
-    return "192.168.43.1";
+    }, onError: (e) {
+      showMsg("Connection issue: ${e.toString()}");
+    });
   }
+
   void _generateSession() {
     final rnd = Random();
-    final code = (1000 + rnd.nextInt(9000)).toString();
-    final pass = (10000000 + rnd.nextInt(90000000)).toString();
-    sessionCode = code;
-    sessionSsid = "DL4ALL-$code";
-    sessionPassword = pass;
+    sessionCode = (1000 + rnd.nextInt(9000)).toString();
   }
+
   void start() async {
     final prefs = await SharedPreferences.getInstance();
     final String? savedDate = prefs.getString('dl4all_session_date');
     final String? savedCode = prefs.getString('dl4all_session_code');
-    final String? savedSsid = prefs.getString('dl4all_session_ssid');
-    final String? savedPass = prefs.getString('dl4all_session_pass');
-    if (savedDate == getTodayDate() && savedCode != null && savedCode.isNotEmpty && savedSsid != null && savedPass != null) {
+    if (savedDate == getTodayDate() && savedCode != null && savedCode.isNotEmpty) {
       sessionCode = savedCode;
-      sessionSsid = savedSsid;
-      sessionPassword = savedPass;
     } else {
       _generateSession();
       await _saveSession();
     }
-    await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
-    final realIp = await _detectLeaderIp();
-    await _saveSession();
+    _listenToLiveAttendance(sessionCode);
     setState(() {
-      wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
+      wallQrData = "DL4ALL|$sessionCode";
       hasSavedSession = true;
       savedSessionCode = sessionCode;
-      tabIndex = 1;
+      tabIndex = 0;
     });
+    showMsg("Session Live: $sessionCode");
   }
+
   void startNewSession() async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text("Start New Session?"),
-        content: Text("This will kill the old QR $sessionCode."),
+        content: Text("This will generate a new Meeting Code."),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("CANCEL")),
-          ElevatedButton(onPressed: () => Navigator.pop(c, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), child: const Text("YES, NEW QR")),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text("YES, NEW CODE"),
+          ),
         ],
       ),
     );
     if (confirm != true) return;
     await _clearSavedSession();
     _generateSession();
-    await HotspotService.startAsLeader(ssid: sessionSsid, password: sessionPassword);
-    final realIp = await _detectLeaderIp();
     await _saveSession();
+    _listenToLiveAttendance(sessionCode);
     setState(() {
-      wallQrData = "DL4ALL|$realIp:8080|$sessionSsid|$sessionPassword";
+      wallQrData = "DL4ALL|$sessionCode";
       hasSavedSession = true;
       savedSessionCode = sessionCode;
-      tabIndex = 1;
+      tabIndex = 0;
     });
   }
-  void onBackupScan(BarcodeCapture capture) {
+
+  void onBackupScan(BarcodeCapture capture) async {
     if (_backupScanLocked) return;
     final String? code = capture.barcodes.first.rawValue;
     if (code == null || !code.startsWith("DL4ALL-MEMBER|")) return;
@@ -569,8 +598,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
     final now = DateTime.now();
     final time = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
     final date = getTodayDate();
-    final exists = attendanceList.any((e) => e.code == memberCode);
-    if (exists) {
+    
+    final docId = "${date.replaceAll('/', '-')}_$memberCode";
+    final docRef = FirebaseFirestore.instance.collection('attendance_records').doc(docId);
+    
+    final docSnap = await docRef.get();
+    if (docSnap.exists) {
       HapticFeedback.heavyImpact();
       SystemSound.play(SystemSoundType.alert);
       setState(() {
@@ -579,9 +612,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
       });
       showMsg("$memberCode already marked");
     } else {
-      setState(() {
-        attendanceList.add(AttendanceRecord(name, memberCode, batch, time, date));
-      });
+      final newRecord = AttendanceRecord(
+        name: name,
+        code: memberCode,
+        batch: batch,
+        time: time,
+        date: date,
+        meetingCode: sessionCode.isEmpty ? savedSessionCode : sessionCode,
+      );
+      await docRef.set(newRecord.toMap());
+      
       HapticFeedback.vibrate();
       SystemSound.play(SystemSoundType.click);
       Future.delayed(const Duration(milliseconds: 300), () {
@@ -602,6 +642,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       _lastScannedCode = "";
     });
   }
+
   void copyList() {
     if (attendanceList.isEmpty) {
       showMsg("No attendance yet");
@@ -620,6 +661,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     Clipboard.setData(ClipboardData(text: text));
     showMsg("Copied");
   }
+
   void exportToExcel() async {
     if (attendanceList.isEmpty) {
       showMsg("No attendance yet");
@@ -669,7 +711,26 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("Export failed");
     }
   }
-  void clearList() {
+
+  void clearList() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text("Clear Today's List?"),
+        content: const Text("This will remove present members for this date locally and on Cloud."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text("CANCEL")),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), child: const Text("CLEAR ALL")),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    
+    final snap = await FirebaseFirestore.instance.collection('attendance_records').where('date', isEqualTo: getTodayDate()).get();
+    for (var doc in snap.docs) {
+      await doc.reference.delete();
+    }
+
     setState(() {
       attendanceList.clear();
       searchQuery = "";
@@ -677,6 +738,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
     });
     showMsg("List cleared");
   }
+
   Future<void> _saveWallQrToGallery() async {
     if (wallQrData.isEmpty) return;
     setState(() { isSavingWallQr = true; });
@@ -706,6 +768,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("Save failed");
     }
   }
+
   Future<void> _shareWallQr() async {
     try {
       final RenderRepaintBoundary boundary = _wallQrKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -720,11 +783,13 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("Share failed");
     }
   }
+
   List<AttendanceRecord> get _filteredList {
     if (searchQuery.trim().isEmpty) return attendanceList;
     final q = searchQuery.trim().toLowerCase();
     return attendanceList.where((e) => e.name.toLowerCase().contains(q) || e.code.toLowerCase().contains(q)).toList();
   }
+
   @override
   Widget build(BuildContext context) {
     if (tabIndex == 1) {
@@ -838,14 +903,6 @@ class _LeaderScreenState extends State<LeaderScreen> {
                     const SizedBox(height: 4),
                     Text(status, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                   ],
-                  if (sessionSsid.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    Text("HOTSPOT: $sessionSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-                    const SizedBox(height: 3),
-                    Text("PASSWORD: $sessionPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.red)),
-                  ],
                 ],
               ),
             ),
@@ -939,6 +996,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       ),
     );
   }
+
   Widget _tabButton(int index, String label) {
     final bool active = tabIndex == index;
     return SizedBox(
@@ -950,6 +1008,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
       ),
     );
   }
+
   Widget _buildLiveList() {
     final list = _filteredList;
     if (attendanceList.isEmpty) {
@@ -996,35 +1055,9 @@ class _LeaderScreenState extends State<LeaderScreen> {
         );
       }
     }
-    final others = list.where((e) => !batchOrder.contains(e.batch)).toList();
-    if (others.isNotEmpty) {
-      widgets.add(
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(top: 10, bottom: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
-          child: Text("OTHER - ${others.length} Present", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
-        ),
-      );
-      for (int i = 0; i < others.length; i++) {
-        final r = others[i];
-        widgets.add(
-          Card(
-            elevation: 1,
-            margin: const EdgeInsets.only(bottom: 6),
-            child: ListTile(
-              leading: CircleAvatar(backgroundColor: Colors.green, foregroundColor: Colors.white, child: Text(r.batch, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-              title: Text("${i + 1}. ${r.name}", style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text("${r.code} - Batch ${r.batch}"),
-              trailing: Text(r.time, style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
-        );
-      }
-    }
     return ListView(children: widgets);
   }
+
   Widget _buildWallQr() {
     if (wallQrData.isEmpty) {
       return Center(
@@ -1131,20 +1164,20 @@ class MemberScreen extends StatefulWidget {
   @override
   State<MemberScreen> createState() => _MemberScreenState();
 }
+
 class _MemberScreenState extends State<MemberScreen> {
   final nameController = TextEditingController();
   final codeController = TextEditingController();
+  final meetingCodeController = TextEditingController();
   String? selectedBatch;
   String status = "";
   bool isError = false;
   bool showScanner = false;
-  String scannedLeaderInfo = "";
-  String scannedSsid = "";
-  String scannedPassword = "";
-  String scannedIp = "";
+  bool isLoading = false;
   bool _wallScanLocked = false;
   Timer? _msgTimer;
   final List<String> batches = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
   void showMsg(String msg, bool error) {
     _msgTimer?.cancel();
     setState(() { status = msg; isError = error; });
@@ -1153,64 +1186,46 @@ class _MemberScreenState extends State<MemberScreen> {
       setState(() { status = ""; isError = false; });
     });
   }
+
   @override
   void dispose() {
     _msgTimer?.cancel();
     nameController.dispose();
     codeController.dispose();
+    meetingCodeController.dispose();
     super.dispose();
   }
+
   String _todayKey() {
     final now = DateTime.now();
     return "${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}";
   }
-  // AUTO-CONNECT: No manual Settings needed. Just Scan QR.
-  Future<void> _processWallQrCode(String code) async {
+
+  void _processWallQrCode(String code) {
     if (!code.startsWith("DL4ALL|")) {
-      showMsg("Not a DL4ALL QR", true);
+      showMsg("Not a valid DL4ALL QR", true);
       return;
     }
     final parts = code.split("|");
-    final String ipPart = parts.length > 1 ? parts[1] : "";
-    final String ssid = parts.length > 2 ? parts[2] : "";
-    final String password = parts.length > 3 ? parts[3] : "";
-    setState(() { status = "Connecting automatically..."; isError = false; showScanner = false; });
-    bool connected = false;
-    for (int i = 0; i < 2; i++) {
-      try {
-        await WiFiForIoTPlugin.setEnabled(true);
-        await Future.delayed(const Duration(seconds: 1));
-        if (ssid.isNotEmpty) {
-          await WiFiForIoTPlugin.connect(ssid, password: password, security: NetworkSecurity.WPA, joinOnce: false);
-          await Future.delayed(const Duration(seconds: 3));
-          connected = true;
-          break;
-        }
-      } catch (_) {
-        await Future.delayed(const Duration(seconds: 1));
-      }
-    }
-    HotspotService.setLeaderFromQr(code);
-    setState(() {
-      scannedLeaderInfo = code;
-      scannedIp = ipPart;
-      scannedSsid = ssid;
-      scannedPassword = password;
-    });
-    if (connected) {
-      showMsg("Connected Automatically - Turn OFF Mobile Data, then MARK", false);
-    } else {
-      showMsg("QR Scanned - Turn OFF Mobile Data, then MARK", false);
+    if (parts.length >= 2) {
+      final codeExtracted = parts[1];
+      setState(() {
+        meetingCodeController.text = codeExtracted;
+        showScanner = false;
+      });
+      showMsg("QR Scanned - Meeting Code $codeExtracted Loaded", false);
     }
   }
+
   void onWallQrScan(BarcodeCapture capture) async {
     if (_wallScanLocked) return;
     final String? code = capture.barcodes.first.rawValue;
     if (code == null) return;
     _wallScanLocked = true;
-    await _processWallQrCode(code);
+    _processWallQrCode(code);
     Future.delayed(const Duration(seconds: 2), () => _wallScanLocked = false);
   }
+
   Future<void> _uploadQrFromGallery() async {
     try {
       final picker = ImagePicker();
@@ -1225,22 +1240,23 @@ class _MemberScreenState extends State<MemberScreen> {
         return;
       }
       final String? code = result.barcodes.first.rawValue;
-      if (code == null || !code.startsWith("DL4ALL|")) {
-        showMsg("Not a DL4ALL QR", true);
-        return;
-      }
-      await _processWallQrCode(code);
+      if (code == null) return;
+      _processWallQrCode(code);
     } catch (e) {
       showMsg("Could not read QR", true);
     }
   }
-  // Tries 3 times automatically
+
   void mark() async {
-    if (nameController.text.trim().isEmpty) {
+    final name = nameController.text.trim();
+    final stateCode = codeController.text.trim().toUpperCase();
+    final meetingCode = meetingCodeController.text.trim();
+
+    if (name.isEmpty) {
       showMsg("Enter Full Name", true);
       return;
     }
-    if (codeController.text.trim().isEmpty) {
+    if (stateCode.isEmpty) {
       showMsg("Enter State Code", true);
       return;
     }
@@ -1248,147 +1264,125 @@ class _MemberScreenState extends State<MemberScreen> {
       showMsg("Select Batch", true);
       return;
     }
-    if (scannedLeaderInfo.isEmpty) {
-      showMsg("Scan Wall QR First", true);
+    if (meetingCode.isEmpty) {
+      showMsg("Scan Wall QR OR Type Meeting Code", true);
       return;
     }
-    final String today = _todayKey();
-    final String myCode = codeController.text.trim().toUpperCase();
-    final prefs = await SharedPreferences.getInstance();
-    final String? alreadyMarkedDate = prefs.getString('marked_date');
-    final String? alreadyMarkedCode = prefs.getString('marked_code');
-    if (alreadyMarkedDate == today) {
-      showMsg("Already marked today: $alreadyMarkedCode", true);
-      return;
-    }
-    final codeExists = attendanceList.any((e) => e.code == myCode);
-    if (codeExists) {
-      showMsg("$myCode already marked", true);
-      return;
-    }
-    for (int attempt = 1; attempt <= 3; attempt++) {
-      setState(() { status = "Connecting... Trying $attempt / 3"; isError = false; });
-      try {
-        String result = await HotspotService.markAttendance(
-          nameController.text.trim(),
-          codeController.text.trim(),
-          selectedBatch!,
-        );
-        if (result.toLowerCase().contains('not connected') ||
-            result.toLowerCase().contains('unreachable') ||
-            result.toLowerCase().contains('failed')) {
-          if (attempt == 3) {
-            showMsg("Not connected to Leader - Turn OFF Mobile Data and try again", true);
-            return;
-          }
-          await Future.delayed(const Duration(seconds: 1));
-          continue;
-        }
-        final now = DateTime.now();
-        String nowTime = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
-        String todayDate = _todayKey();
-        final exists = attendanceList.any((e) => e.code == myCode);
-        if (exists) {
-          showMsg("$myCode already marked", true);
-          return;
-        }
-        attendanceList.add(AttendanceRecord(
-          nameController.text.trim().toUpperCase(),
-          myCode,
-          selectedBatch!,
-          nowTime,
-          todayDate,
-        ));
-        await prefs.setString('marked_date', today);
-        await prefs.setString('marked_code', myCode);
-        await prefs.setString('marked_name', nameController.text.trim().toUpperCase());
-        showMsg("Attendance Marked - Batch $selectedBatch", false);
+
+    setState(() { isLoading = true; status = "Marking attendance over internet..."; isError = false; });
+
+    final today = _todayKey();
+    final docId = "${today.replaceAll('/', '-')}_$stateCode";
+    final docRef = FirebaseFirestore.instance.collection('attendance_records').doc(docId);
+
+    try {
+      final docSnap = await docRef.get();
+      if (docSnap.exists) {
+        setState(() => isLoading = false);
+        showMsg("You have already marked attendance today", true);
         return;
-      } catch (e) {
-        if (attempt == 3) {
-          showMsg("Not connected to Leader - Turn OFF Mobile Data", true);
-          return;
-        }
       }
+
+      final now = DateTime.now();
+      final timeStr = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
+
+      final record = AttendanceRecord(
+        name: name.toUpperCase(),
+        code: stateCode,
+        batch: selectedBatch!,
+        time: timeStr,
+        date: today,
+        meetingCode: meetingCode,
+      );
+
+      await docRef.set(record.toMap());
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('marked_date', today);
+      await prefs.setString('marked_code', stateCode);
+      await prefs.setString('marked_name', name.toUpperCase());
+
+      setState(() => isLoading = false);
+      showMsg("Attendance Marked Successfully! - Batch $selectedBatch", false);
+    } catch (e) {
+      setState(() => isLoading = false);
+      showMsg("Error connecting to server. Check your internet data", true);
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Member"), backgroundColor: Colors.blue, foregroundColor: Colors.white, centerTitle: true),
+      appBar: AppBar(title: const Text("Member Check-in"), backgroundColor: Colors.blue, foregroundColor: Colors.white, centerTitle: true),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             const Text("DL4ALL Jalingo", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity, height: 56,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(scannedLeaderInfo.isEmpty ? "1. SCAN WALL QR" : "WALL QR SCANNED", style: const TextStyle(fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(backgroundColor: scannedLeaderInfo.isEmpty ? Colors.green : Colors.green.shade800, foregroundColor: Colors.white),
-                onPressed: () => setState(() => showScanner = !showScanner),
-              ),
-            ),
-            if (scannedSsid.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green, width: 2)),
-                child: Column(
-                  children: [
-                    Text("IP: $scannedIp", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.blue)),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: Text("HOTSPOT:\n$scannedSsid", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                        ElevatedButton(
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: scannedSsid));
-                            showMsg("Copied", false);
-                          },
-                          child: const Text("COPY"),
-                        ),
-                      ],
+            
+            // DUAL-OPTION FOR MEMBER: SCAN OR TYPE
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 54,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.qr_code_scanner, size: 20),
+                      label: const FittedBox(child: Text("SCAN WALL QR", style: TextStyle(fontWeight: FontWeight.bold))),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                      onPressed: () => setState(() => showScanner = !showScanner),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: Text("PASSWORD:\n$scannedPassword", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.red))),
-                        ElevatedButton(
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: scannedPassword));
-                            showMsg("Copied", false);
-                          },
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                          child: const Text("COPY"),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity, height: 50,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.photo_library),
-                label: const Text("UPLOAD QR FROM GALLERY", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
-                onPressed: _uploadQrFromGallery,
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.photo_library, size: 20),
+                      label: const FittedBox(child: Text("GALLERY QR", style: TextStyle(fontWeight: FontWeight.bold))),
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.green, side: const BorderSide(color: Colors.green)),
+                      onPressed: _uploadQrFromGallery,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            
             if (showScanner) ...[
               const SizedBox(height: 12),
               SizedBox(
-                height: 280,
+                height: 240,
                 child: ClipRRect(borderRadius: BorderRadius.circular(12), child: MobileScanner(onDetect: onWallQrScan)),
               ),
             ],
+            
             const SizedBox(height: 16),
+            Row(
+              children: [
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text("OR TYPE MEETING CODE", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey.shade700, fontSize: 12)),
+                ),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: meetingCodeController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: "Meeting Code (e.g. 4521)",
+                hintText: "Enter Code shown on Leader Screen",
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.key, color: Colors.green),
+              ),
+            ),
+            const SizedBox(height: 14),
+
             TextField(controller: nameController, decoration: const InputDecoration(labelText: "Full Name", border: OutlineInputBorder(), prefixIcon: Icon(Icons.person))),
             const SizedBox(height: 14),
             TextField(controller: codeController, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: "State Code e.g TR/25A/1234", border: OutlineInputBorder(), prefixIcon: Icon(Icons.badge))),
@@ -1400,11 +1394,19 @@ class _MemberScreenState extends State<MemberScreen> {
               onChanged: (v) => setState(() => selectedBatch = v),
             ),
             const SizedBox(height: 24),
+
             SizedBox(
               width: double.infinity, height: 56,
-              child: ElevatedButton(onPressed: mark, style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white), child: const Text("2. MARK MY ATTENDANCE", style: TextStyle(fontWeight: FontWeight.bold))),
+              child: ElevatedButton(
+                onPressed: isLoading ? null : mark,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text("MARK MY ATTENDANCE", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
             ),
             const SizedBox(height: 16),
+
             SizedBox(
               width: double.infinity, height: 50,
               child: OutlinedButton.icon(
@@ -1448,6 +1450,7 @@ class _MemberIdCardState extends State<MemberIdCard> {
   String status = "";
   bool isSaving = false;
   Timer? _timer;
+
   void _showTemp(String msg) {
     _timer?.cancel();
     setState(() => status = msg);
@@ -1456,11 +1459,13 @@ class _MemberIdCardState extends State<MemberIdCard> {
       setState(() => status = "");
     });
   }
+
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
   }
+
   Future<File?> _captureCard() async {
     try {
       final RenderRepaintBoundary boundary = _cardKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -1476,6 +1481,7 @@ class _MemberIdCardState extends State<MemberIdCard> {
       return null;
     }
   }
+
   void _saveDirectToGallery() async {
     setState(() { isSaving = true; status = "Saving..."; });
     try {
@@ -1505,12 +1511,14 @@ class _MemberIdCardState extends State<MemberIdCard> {
       _showTemp("Save failed");
     }
   }
+
   void _shareCard() async {
     final file = await _captureCard();
     if (file == null) return;
     await Share.shareXFiles([XFile(file.path)], text: 'My DL4ALL ID Card - ${widget.name} | ${widget.stateCode} | Batch ${widget.batch}');
     _showTemp("Shared");
   }
+
   @override
   Widget build(BuildContext context) {
     final String cardData = "DL4ALL-MEMBER|${widget.name}|${widget.stateCode}|${widget.batch}";
