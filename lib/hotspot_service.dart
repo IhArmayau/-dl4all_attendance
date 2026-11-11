@@ -9,14 +9,11 @@ class HotspotService {
   static String currentSessionCode = "";
   static const int port = 8080;
 
-  // --- METHOD 4: QR IP - Saved from Wall QR scan ---
-  // Example Wall QR: DL4ALL|192.168.43.1:8080|DL4ALL-8392|749201
   static String? qrLeaderIp;
   static int qrLeaderPort = 8080;
   static String? qrHotspotName;
   static String? qrHotspotPassword;
 
-  /// Call this immediately after Member scans Wall QR
   static void setLeaderFromQr(String qrData) {
     try {
       if (!qrData.startsWith("DL4ALL|")) return;
@@ -35,7 +32,6 @@ class HotspotService {
     }
   }
 
-  // Backup IPs - only if QR fails
   static const List<String> leaderIPs = [
     "192.168.43.1",
     "192.168.137.1",
@@ -80,6 +76,7 @@ class HotspotService {
     }
   }
 
+  // FIX 1: Reply IMMEDIATELY when data arrives, don't wait for onDone
   static Future<void> startLeaderServer() async {
     try {
       await _server?.close();
@@ -87,19 +84,18 @@ class HotspotService {
       print("DL4ALL Server Started on port $port | Hotspot: $currentSsid");
       _server!.listen((Socket client) {
         List<int> buffer = [];
-        client.listen((data) {
-          buffer.addAll(data);
-        }, onDone: () {
+        bool replied = false;
+
+        void replyAndClose() {
+          if (replied) return;
+          replied = true;
           try {
             String message = utf8.decode(buffer).trim();
             final parts = message.split('|');
             final name = parts.isNotEmpty ? parts[0].trim() : '';
             final code = parts.length > 1 ? parts[1].trim() : '';
             String batch = 'No Batch';
-
-            if (parts.length >= 3) {
-              batch = parts[2].trim();
-            }
+            if (parts.length >= 3) batch = parts[2].trim();
 
             final now = DateTime.now();
             String time = "${now.hour}:${now.minute.toString().padLeft(2, '0')}";
@@ -110,12 +106,19 @@ class HotspotService {
             }
             client.write("OK | $name - Batch $batch - You are Present");
           } catch (e) {
-            print('DEBUG SERVER ERROR: $e');
             try { client.write("OK | Marked"); } catch (_) {}
           } finally {
-            try { client.close(); } catch (_) {}
+            Future.delayed(Duration(milliseconds: 100), () {
+              try { client.close(); } catch (_) {}
+            });
           }
-        }, onError: (_) {
+        }
+
+        client.listen((data) {
+          buffer.addAll(data);
+          // Reply now, don't wait for onDone. Small delay to let full payload arrive.
+          Future.delayed(Duration(milliseconds: 200), replyAndClose);
+        }, onDone: replyAndClose, onError: (_) {
           try { client.close(); } catch (_) {}
         });
       });
@@ -135,7 +138,25 @@ class HotspotService {
     } catch (_) {}
   }
 
-  // --- MEMBER - QR IP FIRST + SMART GUESS AS BACKUP ---
+  // FIX 2: Find WiFi IP and FORCE socket to use WiFi, not Mobile Data
+  static Future<InternetAddress?> _getWifiAddress() async {
+    try {
+      for (var interface in await NetworkInterface.list()) {
+        for (var addr in interface.addresses) {
+          if (addr.type == InternetAddressType.IPv4 && !addr.isLoopback) {
+            // WiFi hotspot is always 192.168.x.x
+            // Mobile data is usually 10.x.x.x or 100.x.x.x, we skip it
+            if (addr.address.startsWith("192.168.")) {
+              return addr;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // --- MEMBER ---
   static Future<String> markAttendance(String name, String stateCode, [String batch = '']) async {
     if (name.trim().isEmpty || stateCode.trim().isEmpty) {
       return "Please enter Name and State Code";
@@ -148,13 +169,16 @@ class HotspotService {
       String time = DateTime.now().toString();
       String payload = "$name|$stateCode|$batch|$time";
 
+      // FIX 2: Get my WiFi IP first
+      final wifiAddr = await _getWifiAddress();
+      print('MY WIFI IP: ${wifiAddr?.address} - If this is null, you are NOT on Leader WiFi');
+
       List<String> tryIPs = [];
       if (qrLeaderIp != null && qrLeaderIp!.isNotEmpty) {
         tryIPs.add(qrLeaderIp!);
         print('METHOD 4: Trying QR IP FIRST: $qrLeaderIp');
       }
 
-      // SMART: Find my own IP, guess Leader is .1 in same network
       try {
         for (var interface in await NetworkInterface.list()) {
           for (var addr in interface.addresses) {
@@ -181,14 +205,20 @@ class HotspotService {
       for (String ip in tryIPs) {
         int tryPort = (ip == qrLeaderIp) ? qrLeaderPort : port;
         try {
-          var socket = await Socket.connect(ip, tryPort, timeout: const Duration(milliseconds: 1500));
+          // FIX 2: sourceAddress = wifiAddr forces Android to use WiFi, not Mobile Data
+          // This is the "Don't check internet, just connect to Leader" line
+          var socket = await Socket.connect(
+            ip,
+            tryPort,
+            timeout: const Duration(milliseconds: 2000),
+            sourceAddress: wifiAddr, // <-- THE MAIN FIX
+          );
           socket.write(payload);
           await socket.flush();
-          // Wait for reply - but don't hang if leader doesn't reply
           String reply = "OK | Marked";
           try {
             reply = await utf8.decoder.bind(socket).first.timeout(
-              const Duration(seconds: 2),
+              const Duration(seconds: 3),
               onTimeout: () => "OK | Marked (no reply but sent)",
             );
           } catch (_) {
@@ -197,7 +227,7 @@ class HotspotService {
           try { socket.close(); } catch (_) {}
           return reply;
         } catch (e) {
-          print('Failed IP $ip:$tryPort: $e');
+          print('Failed IP $ip:$tryPort via WiFi ${wifiAddr?.address}: $e');
           continue;
         }
       }
