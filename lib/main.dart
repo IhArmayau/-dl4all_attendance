@@ -1495,20 +1495,21 @@ class _MemberScreenState extends State<MemberScreen> {
       return;
     }
 
-    // --- BATCH CORRESPONDENCE CHECK ---
-    if (stateCode.contains('26A') && selectedBatch != 'A1' && selectedBatch != 'A2') {
-      showMsg("Batch mismatch! Members with 26A must select Batch A1 or A2.", true);
+    // --- DYNAMIC BATCH CORRESPONDENCE CHECK ---
+    final upperCode = stateCode.toUpperCase();
+    if (upperCode.contains('A') && selectedBatch != 'A1' && selectedBatch != 'A2') {
+      showMsg("Batch mismatch! Members with Batch A state codes must select Batch A1 or A2.", true);
       return;
     }
-    if (stateCode.contains('26B') && selectedBatch != 'B1' && selectedBatch != 'B2') {
-      showMsg("Batch mismatch! Members with 26B must select Batch B1 or B2.", true);
+    if (upperCode.contains('B') && selectedBatch != 'B1' && selectedBatch != 'B2') {
+      showMsg("Batch mismatch! Members with Batch B state codes must select Batch B1 or B2.", true);
       return;
     }
-    if (stateCode.contains('26C') && selectedBatch != 'C1' && selectedBatch != 'C2') {
-      showMsg("Batch mismatch! Members with 26C must select Batch C1 or C2.", true);
+    if (upperCode.contains('C') && selectedBatch != 'C1' && selectedBatch != 'C2') {
+      showMsg("Batch mismatch! Members with Batch C state codes must select Batch C1 or C2.", true);
       return;
     }
-    // ---------------------------------
+    // ------------------------------------------
 
     if (meetingCode.isEmpty) {
       showMsg("Scan Wall QR or type the Meeting Code", true);
