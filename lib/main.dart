@@ -144,6 +144,35 @@ class HomeScreen extends StatelessWidget {
 // ---------------- ABOUT ----------------
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 0.5)),
+    );
+  }
+
+  Widget _personCard({required String role, required String name, bool highlight = false}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: highlight ? Colors.green.shade50 : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: highlight ? Colors.green.shade200 : Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(role.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.green.shade700, letterSpacing: 0.5)),
+          const SizedBox(height: 4),
+          Text(name, style: TextStyle(fontSize: highlight ? 17 : 16, fontWeight: highlight ? FontWeight.w900 : FontWeight.bold, color: Colors.black87)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -151,43 +180,117 @@ class AboutScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 110, height: 110, padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Colors.green.shade100, width: 3)),
-              child: ClipOval(child: Image.asset(appLogo, width: 94, height: 94, fit: BoxFit.contain)),
-            ),
-            const SizedBox(height: 16),
-            const Text("DL4ALL - Jalingo", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.green)),
-            const Text("Digital Literacy For All", style: TextStyle(color: Colors.black54)),
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 16),
-            const Text("Developed by", style: TextStyle(color: Colors.grey, fontSize: 12)),
-            const SizedBox(height: 4),
-            const Text("HABIBU ARMAYAU ISAH", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            const Text("TR/26B/1651  |  DL4ALL Project Manager", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () {
-                Clipboard.setData(const ClipboardData(text: developerPhone));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Developer number copied'), duration: Duration(seconds: 2)));
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(20)),
-                child: Text("Developer Contact: $developerPhone  •  Tap to copy", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+            Center(
+              child: Column(
+                children: [
+                  Container(
+                    width: 110, height: 110, padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Colors.green.shade100, width: 3)),
+                    child: ClipOval(child: Image.asset(appLogo, width: 94, height: 94, fit: BoxFit.contain)),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text("DL4ALL - Jalingo", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.green)),
+                  const Text("Digital Literacy For All", style: TextStyle(color: Colors.black54)),
+                ],
               ),
             ),
             const SizedBox(height: 24),
-            const Text("Initiated under the Leadership of", style: TextStyle(color: Colors.grey, fontSize: 12)),
-            const SizedBox(height: 4),
-            const Text("IDAJILI JOHN OJOCHEGBE", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const Text("CDS President, DL4ALL Jalingo", style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.w600)),
+            const Divider(),
+            const SizedBox(height: 16),
+            _sectionTitle("ABOUT DL4ALL"),
+            const Text(
+              "DL4ALL - Digital Literacy For All is a Community Development Service (CDS) under the National Youth Service Corps (NYSC), aimed at training corps members and community members on basic digital skills, computer literacy, and safe use of the internet.",
+              style: TextStyle(fontSize: 14, height: 1.5, color: Colors.black87),
+            ),
+            const SizedBox(height: 24),
+            _sectionTitle("CDS SCHEDULE"),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade100)),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("CDS Day: Every Wednesday", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  SizedBox(height: 4),
+                  Text("Time: 10:00 AM - 12:00 PM", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  SizedBox(height: 4),
+                  Text("Venue: NYSC Secretariat, Hammaruwa Way, Jalingo", style: TextStyle(fontSize: 14)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _sectionTitle("OUR OFFICE"),
+            const Text(
+              "DL4ALL CDS Office,\nNYSC Secretariat, Hammaruwa Way, Jalingo,\nTaraba State.",
+              style: TextStyle(fontSize: 14, height: 1.5, color: Colors.black87),
+            ),
+            const SizedBox(height: 24),
+            const Divider(),
+            const SizedBox(height: 16),
+            _sectionTitle("NYSC LEADERSHIP (TARABA STATE)"),
+            _personCard(role: "NYSC State Coordinator", name: "Mr. Ella Aji Williams"),
+            _personCard(role: "LGI - Jalingo", name: "Mr. Lafal Clement"),
+            _personCard(role: "DL4ALL Schedule Officer", name: "Mr. Eze Ikechukwu"),
+            const SizedBox(height: 12),
+            const Divider(),
+            const SizedBox(height: 16),
+            _sectionTitle("DL4ALL LEADERSHIP (JALINGO)"),
+            const Text("Elected 21st October 2026", style: TextStyle(color: Colors.grey, fontSize: 12, fontStyle: FontStyle.italic)),
+            const SizedBox(height: 12),
+            _personCard(role: "President", name: "IDAJILI JOHN OJOCHEGBE", highlight: true),
+            _personCard(role: "Vice President", name: "Abdulganiyu Nafisat"),
+            _personCard(role: "General Secretary", name: "Obas Deborah Bosede"),
+            _personCard(role: "Assistant General Secretary", name: "Clementine Anthony"),
+            _personCard(role: "Treasurer", name: "Kenger Kagher"),
+            _personCard(role: "Financial Secretary", name: "Solomon Mchiater Ibo"),
+            _personCard(role: "Welfare Secretary", name: "Aikoye Iko-Ojo Loveth"),
+            _personCard(role: "Project Manager", name: "HABIBU ARMAYAU ISAH", highlight: true),
+            _personCard(role: "Provost", name: "Emmanuel Joshua Godwin"),
+            _personCard(role: "Director of Socials", name: "Maimunat Muhammed Babale"),
+            _personCard(role: "Head of Hackathon", name: "Israel Igbana"),
+            _personCard(role: "Head of School Adoption", name: "Ali Emmanuel"),
+            _personCard(role: "PRO I", name: "Ritgak Aaron Meji"),
+            _personCard(role: "PRO II", name: "Michael Abednego"),
+            const SizedBox(height: 12),
+            const Divider(),
+            const SizedBox(height: 16),
+            _sectionTitle("APP DEVELOPER"),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade200)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("APP DEVELOPED BY", style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.green, letterSpacing: 0.5)),
+                  const SizedBox(height: 6),
+                  const Text("HABIBU ARMAYAU ISAH", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+                  const SizedBox(height: 4),
+                  const Text("TR/26B/1651  |  DL4ALL Project Manager", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () {
+                      Clipboard.setData(const ClipboardData(text: developerPhone));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Developer number copied'), duration: Duration(seconds: 2)));
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.green.shade100)),
+                      child: Text("Developer Contact: $developerPhone  •  Tap to copy", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 12),
-            const Text("Version 1.0.0+8", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
+            const Center(child: Text("Version 1.0.0+8", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12))),
+            const SizedBox(height: 8),
+            const Center(child: Text("© 2026 DL4ALL - Jalingo | Real Impact, Not Just Numbers", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 11))),
           ],
         ),
       ),
@@ -315,6 +418,9 @@ class _LeaderScreenState extends State<LeaderScreen> {
   bool hasSavedSession = false;
   String _lastMarkedName = "";
   bool _showMarkedPopup = false;
+  String searchQuery = "";
+  final searchController = TextEditingController();
+  final List<String> batchOrder = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
   void showMsg(String msg) {
     _statusTimer?.cancel();
@@ -328,6 +434,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
   @override
   void dispose() {
     _statusTimer?.cancel();
+    searchController.dispose();
     super.dispose();
   }
 
@@ -520,9 +627,16 @@ class _LeaderScreenState extends State<LeaderScreen> {
       showMsg("No attendance yet");
       return;
     }
+    // Copy grouped by batch
     String text = "DL4ALL JALINGO ATTENDANCE - ${getTodayDate()}\n\n";
-    for (int i = 0; i < attendanceList.length; i++) {
-      text += "${i + 1}. ${attendanceList[i].name} | ${attendanceList[i].code} | Batch ${attendanceList[i].batch} | ${attendanceList[i].date} | ${attendanceList[i].time}\n";
+    for (var batch in batchOrder) {
+      final group = attendanceList.where((e) => e.batch == batch).toList();
+      if (group.isEmpty) continue;
+      text += "BATCH $batch - ${group.length} Present\n";
+      for (int i = 0; i < group.length; i++) {
+        text += "${i + 1}. ${group[i].name} | ${group[i].code} | Batch ${group[i].batch} | ${group[i].date} | ${group[i].time}\n";
+      }
+      text += "\n";
     }
     Clipboard.setData(ClipboardData(text: text));
     showMsg("Copied");
@@ -548,16 +662,20 @@ class _LeaderScreenState extends State<LeaderScreen> {
         var cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: 0));
         cell.cellStyle = CellStyle(bold: true, backgroundColorHex: ExcelColor.green, fontColorHex: ExcelColor.white);
       }
-      for (int i = 0; i < attendanceList.length; i++) {
-        final r = attendanceList[i];
-        sheet.appendRow([
-          IntCellValue(i + 1),
-          TextCellValue(r.name),
-          TextCellValue(r.code),
-          TextCellValue(r.batch),
-          TextCellValue(r.date),
-          TextCellValue(r.time),
-        ]);
+      // Export grouped by batch A1 -> C2
+      int sn = 1;
+      for (var batch in batchOrder) {
+        final group = attendanceList.where((e) => e.batch == batch).toList();
+        for (var r in group) {
+          sheet.appendRow([
+            IntCellValue(sn++),
+            TextCellValue(r.name),
+            TextCellValue(r.code),
+            TextCellValue(r.batch),
+            TextCellValue(r.date),
+            TextCellValue(r.time),
+          ]);
+        }
       }
       sheet.setColumnWidth(0, 8);
       sheet.setColumnWidth(1, 30);
@@ -578,6 +696,8 @@ class _LeaderScreenState extends State<LeaderScreen> {
   void clearList() {
     setState(() {
       attendanceList.clear();
+      searchQuery = "";
+      searchController.clear();
     });
     showMsg("List cleared");
   }
@@ -625,6 +745,12 @@ class _LeaderScreenState extends State<LeaderScreen> {
     } catch (e) {
       showMsg("Share failed");
     }
+  }
+
+  List<AttendanceRecord> get _filteredList {
+    if (searchQuery.trim().isEmpty) return attendanceList;
+    final q = searchQuery.trim().toLowerCase();
+    return attendanceList.where((e) => e.name.toLowerCase().contains(q) || e.code.toLowerCase().contains(q)).toList();
   }
 
   @override
@@ -817,6 +943,21 @@ class _LeaderScreenState extends State<LeaderScreen> {
             ),
             const SizedBox(height: 12),
             Text("DATE: ${getTodayDate()}  |  PRESENT: ${attendanceList.length}", style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.green)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: searchController,
+              onChanged: (v) => setState(() => searchQuery = v),
+              decoration: InputDecoration(
+                hintText: "Search name or State Code...",
+                prefixIcon: const Icon(Icons.search, color: Colors.green),
+                suffixIcon: searchQuery.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { searchController.clear(); setState(() => searchQuery = ""); }),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(30)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 8),
             const Divider(),
             Expanded(child: _buildLiveList()),
             const SizedBox(height: 8),
@@ -840,6 +981,7 @@ class _LeaderScreenState extends State<LeaderScreen> {
   }
 
   Widget _buildLiveList() {
+    final list = _filteredList;
     if (attendanceList.isEmpty) {
       return Center(
         child: Column(
@@ -852,22 +994,68 @@ class _LeaderScreenState extends State<LeaderScreen> {
         ),
       );
     }
-    return ListView.builder(
-      itemCount: attendanceList.length,
-      itemBuilder: (context, i) {
-        final r = attendanceList[i];
-        return Card(
-          elevation: 1,
-          child: ListTile(
-            leading: CircleAvatar(backgroundColor: Colors.green, foregroundColor: Colors.white, child: Text(r.batch, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-            title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text("${r.code} - Batch ${r.batch}\n${r.date}"),
-            trailing: Text(r.time, style: const TextStyle(fontWeight: FontWeight.bold)),
-            isThreeLine: true,
+    if (list.isEmpty) {
+      return const Center(child: Text("No match found", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)));
+    }
+    // Group by batch in order A1 -> C2
+    List<Widget> widgets = [];
+    for (var batch in batchOrder) {
+      final group = list.where((e) => e.batch == batch).toList();
+      if (group.isEmpty) continue;
+      widgets.add(
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 10, bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
+          child: Text("BATCH $batch - ${group.length} Present", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+        ),
+      );
+      for (int i = 0; i < group.length; i++) {
+        final r = group[i];
+        widgets.add(
+          Card(
+            elevation: 1,
+            margin: const EdgeInsets.only(bottom: 6),
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: Colors.green, foregroundColor: Colors.white, child: Text(r.batch, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+              title: Text("${i + 1}. ${r.name}", style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text("${r.code} - Batch ${r.batch}"),
+              trailing: Text(r.time, style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
           ),
         );
-      },
-    );
+      }
+    }
+    // Any batch not in batchOrder (just in case)
+    final others = list.where((e) => !batchOrder.contains(e.batch)).toList();
+    if (others.isNotEmpty) {
+      widgets.add(
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 10, bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(20)),
+          child: Text("OTHER - ${others.length} Present", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+        ),
+      );
+      for (int i = 0; i < others.length; i++) {
+        final r = others[i];
+        widgets.add(
+          Card(
+            elevation: 1,
+            margin: const EdgeInsets.only(bottom: 6),
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: Colors.green, foregroundColor: Colors.white, child: Text(r.batch, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+              title: Text("${i + 1}. ${r.name}", style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text("${r.code} - Batch ${r.batch}"),
+              trailing: Text(r.time, style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
+        );
+      }
+    }
+    return ListView(children: widgets);
   }
 
   Widget _buildWallQr() {
