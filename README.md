@@ -1,17 +1,33 @@
-# dl4all_attendance
+# DL4ALL Digital Attendance
 
-A new Flutter project.
+Digital attendance and tracking system for Digital Literacy For All (DL4ALL) NYSC CDS in Jalingo, Taraba State.
 
-## Getting Started
+> ⚠️ DEMO DATA - The data shown is for testing only.
 
-This project is a starting point for a Flutter application.
+### What it does
+- Replace manual paper attendance with fast digital system
+- Track members, sessions, and training progress
+- Mark Present / Absent / Late / Excused in seconds
+- See live dashboard: Total Members, Present Today, Absent, Attendance %
+- Keep accurate records for CDS reporting
 
-A few resources to get you started if this is your first Flutter project:
+### Screenshots
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+**Dashboard**
+![Dashboard](screenshot_dashboard.jpg)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+**Mark Attendance**
+![Mark Attendance](screenshot_attendance.jpg)
+
+### Tech Stack
+- Frontend: Flutter, Dart
+- Platform: Android, iOS, Web
+- State Management: Flutter
+
+### How to run
+flutter pub get
+flutter run
+
+### Project Manager
+Built by Habibu Armayau Isah
+Project Manager - DL4ALL, Jalingo
