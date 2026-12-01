@@ -13,10 +13,10 @@ Digital attendance and tracking system for Digital Literacy For All (DL4ALL) NYS
 
 ### Screenshots
 
-**Dashboard**
+**Leader - Live List**
 ![Dashboard](screenshot_dashboard.jpg)
 
-**Mark Attendance**
+**Member Check-in**
 ![Mark Attendance](screenshot_attendances.jpg)
 
 ### Tech Stack
