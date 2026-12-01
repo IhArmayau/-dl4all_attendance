@@ -17,7 +17,7 @@ Digital attendance and tracking system for Digital Literacy For All (DL4ALL) NYS
 ![Dashboard](screenshot_dashboard.jpg)
 
 **Mark Attendance**
-![Mark Attendance](screenshot_attendance.jpg)
+![Mark Attendance](screenshot_attendances.jpg)
 
 ### Tech Stack
 - Frontend: Flutter, Dart
